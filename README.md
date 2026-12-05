@@ -472,5 +472,4 @@ Thư mục [specs/](specs/README.md) mô tả hệ thống đúng như mã ngu�
 - đặc tả API;
 - giao diện;
 - cấu hình triển khai;
-- hạn chế đã biết, các lỗi đã khắc phục;
-- báo cáo kiểm thử ngày 16/11/2026 ([08](specs/08-bao-cao-kiem-thu-2026-11-16.md)). Cách khắc phục 9 lỗi của báo cáo ghi ở [07](specs/07-han-che.md) mục 3.
+- hạn chế đã biết, các lỗi đã khắc phục.
