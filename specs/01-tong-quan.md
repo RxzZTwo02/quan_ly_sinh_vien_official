@@ -50,7 +50,7 @@ Khi trình duyệt bật JavaScript, bước 1 được gửi bằng `fetch` tha
 |---|---|
 | Ngôn ngữ | Python 3.12+ |
 | Web framework | Flask 3.1, phục vụ bằng Waitress 3.0 |
-| Kết nối DB | PyMySQL 1.1 (+ `cryptography` cho xác thực MySQL 8) |
+| Kết nối DB | PyMySQL 1.1 (+ `cryptography` 51.0 cho xác thực MySQL 8) |
 | Gọi API | `requests` 2.32 |
 | Cấu hình | `python-dotenv` |
 | Biểu đồ | Chart.js 4.4.9 (CDN jsDelivr) |
@@ -72,5 +72,7 @@ frontend/
   Dockerfile, .env.example, requirements.txt
 specs/                      # tài liệu đặc tả (thư mục này), báo cáo kiểm thử
 compose.yaml                # mysql + backend + frontend
+.env.example                # mẫu biến cho Docker Compose (sao chép thành .env)
+.gitignore                  # bỏ qua /.env ở thư mục gốc
 README.md                   # hướng dẫn cài đặt, chạy, xử lý sự cố
 ```

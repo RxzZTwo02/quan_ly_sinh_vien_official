@@ -13,7 +13,6 @@ Mục 1 ghi các hạn chế còn tồn tại, được ghi nhận khi đọc v�
 | L-11 | Chart.js tải từ CDN. | Không có Internet thì không có biểu đồ (phần còn lại vẫn dùng được). | `index.html` |
 | L-12 | Chưa có kiểm thử tự động. | Sửa mã cần kiểm tra thủ công. | — |
 | L-13 | Sau một thao tác **thành công**, toàn bộ các vùng dữ liệu được thay bằng bản mới từ máy chủ. Mỗi lần vẫn tải lại toàn bộ HTML của trang chính: 5 lần gọi API, thêm 1 lần cho mỗi bảng Sinh viên / Môn học / Bảng điểm đang tìm kiếm (lấy danh sách đầy đủ cho ô chọn và số liệu), và 1 lần cho mỗi tham số sửa. | Form nhập dở ở mục khác không thể giữ lại song song: người dùng được hỏi trước (FR-27) và phải chọn lưu hoặc bỏ. Đang ở chế độ Sửa thì bị thoát, giống khi tải lại trang (kết quả tìm kiếm thì được giữ, FR-32). Khi tắt JavaScript thì không có hộp thoại hỏi lưu và hộp xác nhận xóa. | `index.html` (script), `frontend/app.py` |
-| L-16 | Không có `.gitignore` ở thư mục gốc. `backend/.gitignore` và `frontend/.gitignore` chỉ bỏ qua `.env` trong thư mục của từng app. | File `.env` cạnh `compose.yaml` (chứa `MYSQL_ROOT_PASSWORD`, `API_TOKEN`, `SECRET_KEY` khi chạy Docker) có thể bị commit nhầm lên Git. | thư mục gốc |
 | L-17 | Chọn dòng để Sửa / Xóa dựa vào sự kiện chuột phải (`contextmenu`). Màn hình cảm ứng không có chuột phải: Android thường phát sự kiện này khi giữ lâu, còn Safari trên iPhone / iPad thì không. Chưa thử trên thiết bị thật. | Trên iPhone / iPad có thể không chọn được dòng, nên không Sửa / Xóa được từ giao diện (dù vẫn thêm mới được). | `index.html` (script) |
 
 ## 2. Hướng cải tiến đề xuất
@@ -21,8 +20,7 @@ Mục 1 ghi các hạn chế còn tồn tại, được ghi nhận khi đọc v�
 2. Thêm đăng nhập cho front-end (Flask-Login hoặc session tự viết) trước khi đưa lên mạng (L-10).
 3. Đóng gói Chart.js cùng ứng dụng để chạy offline (L-11).
 4. Viết kiểm thử `pytest` cho các endpoint API với database thử nghiệm (L-12).
-5. Thêm `.gitignore` ở thư mục gốc với dòng `/.env` (L-16).
-6. Trên màn hình cảm ứng, cho chọn dòng bằng cách giữ lâu (tự đo bằng sự kiện `touchstart` / `touchend`) hoặc chạm (L-17).
+5. Trên màn hình cảm ứng, cho chọn dòng bằng cách giữ lâu (tự đo bằng sự kiện `touchstart` / `touchend`) hoặc chạm (L-17).
 
 ## 3. Đã khắc phục
 | # | Hạn chế cũ | Cách khắc phục | Commit |
@@ -34,6 +32,7 @@ Mục 1 ghi các hạn chế còn tồn tại, được ghi nhận khi đọc v�
 | L-06 | `NaN` (và `inf` với học phí) lọt qua kiểm tra khoảng, gây lỗi 500. | Điều kiện viết dạng `0 <= x <= 10` (điểm) và `0 <= đã đóng <= phải đóng < 1e13` (học phí). So sánh với NaN luôn sai nên NaN bị loại; `inf` vượt giới hạn trên. Kết quả: trả 400. | `3e77d27` |
 | L-14 | Phản hồi JSON của back-end có `Content-Type: application/json` **không kèm** `charset`, nên Windows PowerShell 5.1 (`Invoke-RestMethod`) đọc theo ISO-8859-1 và hiển thị sai tiếng Việt (ví dụ `ÄÃ£ thÃªm`). | Đặt `app.json.mimetype = "application/json; charset=utf-8"` trong `backend/app.py`. Mọi phản hồi JSON, kể cả lỗi 4xx / 5xx, đều kèm `charset=utf-8`; `Invoke-RestMethod` đọc đúng tiếng Việt. | `f808faf` |
 | L-15 | Waitress luôn bật `SO_REUSEADDR`; trên Windows, chạy `app.py` lần thứ hai (cửa sổ cũ chưa tắt) **không báo lỗi trùng cổng**, hai bản cùng nghe một cổng. Request có thể tới bản cũ (sửa mã như không có tác dụng), hoặc tới bản đang trỏ tới **database khác**, khiến dữ liệu bị ghi nhầm database (đã xảy ra khi chạy thử). | Trước `serve()`, `ensure_port_free()` thử bind cổng với `SO_EXCLUSIVEADDRUSE`; cổng đã có process khác nghe thì dừng, báo `Cổng … đang được dùng…`. Back-end kiểm tra **trước** `init_database()` nên bản chạy trùng không đụng tới database. Chỉ kiểm tra trên Windows (Linux / Docker tự báo lỗi trùng cổng). Vừa tắt app, cổng còn kết nối `TIME_WAIT` thì vẫn chạy lại được ngay. | `5726f74` |
+| L-16 | Không có `.gitignore` ở thư mục gốc. `backend/.gitignore` và `frontend/.gitignore` chỉ bỏ qua `.env` trong thư mục của từng app, nên file `.env` cạnh `compose.yaml` (chứa `MYSQL_ROOT_PASSWORD`, `API_TOKEN`, `SECRET_KEY` khi chạy Docker) có thể bị commit nhầm lên Git. | Thêm `.gitignore` ở thư mục gốc (bỏ qua `/.env`, giữ `/.env.example`) và file mẫu `.env.example` ghi các biến của Docker Compose ([06](06-cau-hinh-trien-khai.md) mục 3). | `167301d` |
 | BUG-01 | Mã SV (và mã môn) chỉ bị kiểm tra độ dài, nên lưu được `-1`, `QA 013`, `QA/014`, `QA%015`, `QA<SCRIPT>`… | Sau khi chuyển in hoa, mã phải khớp `[A-Z0-9]+` (`CODE_RE`, BR-02, BR-05); ô nhập có `pattern` tương ứng. | `727668d` |
 | BUG-03 | `%`, `_` trong từ khóa tìm kiếm là ký tự đại diện của `LIKE`: tìm `%` hay `_` ra cả danh sách, tìm `QA_0` ra cả `QA%015`. | `keyword_filter()` thoát `! % _` bằng `!` và dùng `LIKE … ESCAPE '!'`; `list_students()` dùng chung hàm này, nên cả 4 bảng tìm như nhau (FR-02). | `8477656` |
 | BUG-04 | Trên Windows, chạy app với đầu ra chuyển ra file / pipe thì `print` tiếng Việt gây `UnicodeEncodeError`, back-end dừng ngay. | Đầu `backend/app.py` và `frontend/app.py` đặt `stdout` / `stderr` sang UTF-8 trước khi import `config` ([06](06-cau-hinh-trien-khai.md) mục 2). | `5698654` |

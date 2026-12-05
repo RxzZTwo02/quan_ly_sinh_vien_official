@@ -67,11 +67,13 @@ docker compose down -v     # xóa cả volume dữ liệu
 | `backend` | `qlsv-backend:2.0` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
 | `frontend` | `qlsv-frontend:2.0` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
 
-Biến tùy chọn trong `.env` cạnh `compose.yaml`: `MYSQL_ROOT_PASSWORD` (mặc định `qlsv_root`), `SECRET_KEY`, `API_TOKEN`, `SEED_DATA` (mặc định `yes`).
+Biến tùy chọn trong `.env` cạnh `compose.yaml` (sao chép từ `.env.example` ở thư mục gốc; `/.env` đã nằm trong `.gitignore` ở thư mục gốc): `MYSQL_ROOT_PASSWORD` (để trống thì dùng mặc định `qlsv_root`), `SECRET_KEY`, `API_TOKEN`, `SEED_DATA` (mặc định `yes`). `MYSQL_ROOT_PASSWORD` chỉ có tác dụng ở lần chạy đầu, khi volume `mysql_data` còn trống; muốn đổi sau đó phải xóa volume (`docker compose down -v`).
 
 Dockerfile của cả hai app:
-- dựa trên `python:3.14-slim` và cài `requirements.txt`;
+- dựa trên `python:3.14-slim`, chạy `apt-get upgrade` để lấy bản vá bảo mật của Debian (OpenSSL…);
+- cài `requirements.txt` rồi **gỡ `pip`** (và `ensurepip`): app không cần pip lúc chạy, còn các gói pip mang theo (urllib3, msgpack, setuptools) là nguồn lỗ hổng. Vì vậy không `pip install` được bên trong container đang chạy; đổi thư viện thì sửa `requirements.txt` rồi build lại;
 - chép mã nguồn vào image: back-end chép thêm `sql/`, front-end chép thêm `templates/`;
+- tạo user thường `appuser` (uid 1000) và chạy bằng user này, **không** chạy bằng `root`;
 - chạy `python app.py` bằng Waitress.
 
 Vì mã được chép vào image, sau khi sửa mã hoặc `backend/sql/*.sql` phải chạy `docker compose up --build -d`.
@@ -90,6 +92,8 @@ Front-end trong Docker dùng cổng `5000` của host, nên không chạy cùng 
 | API key tùy chọn, so sánh thời gian hằng | `backend/app.py` |
 | Jinja tự escape HTML (chống XSS) | `index.html` |
 | Back-end và MySQL không mở ra ngoài khi chạy Docker; mặc định chỉ lắng nghe `127.0.0.1` | `compose.yaml`, `config.py` |
+| Container chạy bằng user thường `appuser`; image đã cập nhật bản vá Debian và gỡ `pip` | `backend/Dockerfile`, `frontend/Dockerfile` |
+| File `.env` chứa mật khẩu không bị commit: `/.env` ở thư mục gốc, `.env` trong `backend/`, `frontend/` đều nằm trong `.gitignore` | `.gitignore`, `backend/.gitignore`, `frontend/.gitignore` |
 
 Hệ thống **không có đăng nhập**: ai truy cập được cổng 5000 đều có toàn quyền. Không mở cổng ra mạng ngoài nếu chưa bổ sung xác thực.
 
