@@ -76,28 +76,42 @@ Trình duyệt ──HTTP──▶ Front-end Flask (:5000) ──REST/JSON──
 | Thành phần | Công nghệ |
 |---|---|
 | Ngôn ngữ, web server | Python 3.12+ · Flask 3.1 · Waitress |
-| Cơ sở dữ liệu | MySQL 8 (Laragon khi chạy trực tiếp, image `mysql:8.4` khi chạy Docker) · PyMySQL |
+| Cơ sở dữ liệu | MySQL 8 (Laragon khi chạy trực tiếp; khi chạy Docker là image `qlsv-mysql:8.4`, build từ `mysql:8.4`) · PyMySQL |
 | Biểu đồ | Chart.js 4.4.9 (tải từ CDN jsDelivr) |
 | Đóng gói | Docker, Docker Compose |
 
 ## Cấu trúc thư mục
 ```
-backend/                    REST API (cổng 5001)
-  app.py                    route API, kiểm tra dữ liệu, xử lý lỗi
-  db.py                     kết nối MySQL, transaction, tạo bảng và nạp dữ liệu mẫu
-  config.py                 đọc biến môi trường / backend\.env
-  sql/schema.sql            lược đồ 4 bảng: students, subjects, grades, tuition
-  sql/seed.sql              dữ liệu mẫu
-  requirements.txt · .env.example · Dockerfile
-frontend/                   giao diện web (cổng 5000)
-  app.py                    route giao diện, CSRF
-  api_client.py             gọi back-end bằng requests
-  templates/index.html      trang duy nhất: form, bảng, biểu đồ, hộp thoại, script cập nhật tại chỗ
-  requirements.txt · .env.example · Dockerfile
-specs/                      tài liệu đặc tả hệ thống, báo cáo kiểm thử
-compose.yaml                chạy mysql + backend + frontend bằng Docker
-.env.example                mẫu biến cho Docker Compose (sao chép thành .env)
-.gitignore                  bỏ qua file .env ở thư mục gốc
+quan_ly_sinh_vien_official/
+├── backend/                    # REST API (cổng 5001)
+│   ├── sql/
+│   │   ├── schema.sql          # lược đồ 4 bảng: students, subjects, grades, tuition
+│   │   └── seed.sql            # dữ liệu mẫu (nạp khi database rỗng)
+│   ├── app.py                  # route API, kiểm tra dữ liệu, xử lý lỗi
+│   ├── db.py                   # kết nối MySQL, transaction, tạo bảng, nạp dữ liệu mẫu
+│   ├── config.py               # đọc biến môi trường / backend\.env
+│   ├── requirements.txt        # Flask, waitress, PyMySQL, cryptography, python-dotenv
+│   ├── .env.example            # mẫu cấu hình khi chạy trực tiếp
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image back-end, chạy bằng user appuser
+├── frontend/                   # giao diện web (cổng 5000)
+│   ├── templates/
+│   │   └── index.html          # trang duy nhất: form, bảng, biểu đồ, hộp thoại, script
+│   ├── app.py                  # route giao diện, CSRF, thông báo, trang lỗi
+│   ├── api_client.py           # gọi back-end bằng requests
+│   ├── requirements.txt        # Flask, waitress, requests, python-dotenv
+│   ├── .env.example            # mẫu cấu hình khi chạy trực tiếp
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image front-end, chạy bằng user appuser
+├── mysql/
+│   └── Dockerfile              # image MySQL 8.4 đã gỡ mysql-shell và gosu
+├── specs/                      # tài liệu đặc tả hệ thống, báo cáo kiểm thử
+├── compose.yaml                # chạy mysql + backend + frontend bằng Docker
+├── .env.example                # mẫu biến cho Docker Compose (sao chép thành .env)
+├── .gitignore                  # bỏ qua file .env ở thư mục gốc
+└── README.md                   # tài liệu này
 ```
 
 ## Lấy mã nguồn về máy
@@ -297,7 +311,8 @@ docker compose down -v                   # dừng và XÓA dữ liệu (volume m
 ```
 Mở **http://localhost:5000**.
 
-- **3 service**: `mysql` (image `mysql:8.4`), `backend`, `frontend`.
+- **3 service**: `mysql`, `backend`, `frontend`. Cả ba đều build từ Dockerfile trong dự án (`mysql/`, `backend/`, `frontend/`).
+- **Image MySQL**: `qlsv-mysql:8.4` build từ `mysql:8.4` gốc nhưng gỡ hai công cụ phụ chứa toàn bộ lỗ hổng Critical / High mà trình quét tìm thấy: `mysql-shell` (dự án không dùng) và `gosu`. MySQL chạy thẳng bằng user `mysql`, không qua `root`. Lần build đầu phải tải `mysql:8.4` nên lâu hơn một chút.
 - **Cổng**: chỉ front-end mở cổng ra máy host (`127.0.0.1:5000`). MySQL và back-end chỉ truy cập được bên trong Docker, nên không xung đột với MySQL 3306 của Laragon. Tuy vậy, đừng chạy cùng lúc với front-end chạy trực tiếp, vì cả hai đều dùng cổng 5000.
 - **Thời gian chờ**: trong Docker, front-end chờ back-end trả lời tối đa 10 giây (`API_TIMEOUT: 10` trong `compose.yaml`), thay cho 5 giây khi chạy trực tiếp.
 - **Dữ liệu**: database trong Docker là database riêng, không dùng chung với `qlsv` của Laragon. Dữ liệu nằm trong volume `mysql_data`. Lần đầu chạy, khi volume còn trống, back-end tự nạp dữ liệu mẫu.
@@ -309,7 +324,7 @@ Mở **http://localhost:5000**.
   - `SECRET_KEY`: nên đặt cố định để phiên làm việc không bị mất khi khởi động lại.
   - `API_TOKEN`
   - `SEED_DATA` (mặc định `yes`)
-- **Bảo mật image**: hai container chạy bằng user thường `appuser`, không chạy bằng `root`; image cập nhật bản vá Debian lúc build và gỡ `pip` sau khi cài thư viện. Vì vậy không `pip install` được bên trong container; đổi thư viện thì sửa `requirements.txt` rồi build lại.
+- **Bảo mật image**: back-end và front-end chạy bằng user thường `appuser`, không chạy bằng `root`; image cập nhật bản vá Debian lúc build và gỡ `pip` sau khi cài thư viện. Vì vậy không `pip install` được bên trong container; đổi thư viện thì sửa `requirements.txt` rồi build lại.
 - **Sau khi sửa mã nguồn, `requirements.txt` hoặc `backend/sql/*.sql`**: luôn chạy lại với `--build`, vì các file này được chép vào image.
 
 ## Dữ liệu mẫu (seed)

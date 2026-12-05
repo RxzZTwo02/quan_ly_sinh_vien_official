@@ -63,7 +63,7 @@ docker compose down -v     # xóa cả volume dữ liệu
 ```
 | Service | Image | Ghi chú |
 |---|---|---|
-| `mysql` | `mysql:8.4` | `utf8mb4`; healthcheck `mysqladmin ping`; **không** mở cổng 3306 ra host (tránh xung đột Laragon); dữ liệu ở volume `mysql_data` |
+| `mysql` | `qlsv-mysql:8.4` (build `./mysql`) | `utf8mb4`; healthcheck `mysqladmin ping`; **không** mở cổng 3306 ra host (tránh xung đột Laragon); dữ liệu ở volume `mysql_data` |
 | `backend` | `qlsv-backend:2.0` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
 | `frontend` | `qlsv-frontend:2.0` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
 
@@ -75,6 +75,12 @@ Dockerfile của cả hai app:
 - chép mã nguồn vào image: back-end chép thêm `sql/`, front-end chép thêm `templates/`;
 - tạo user thường `appuser` (uid 1000) và chạy bằng user này, **không** chạy bằng `root`;
 - chạy `python app.py` bằng Waitress.
+
+`mysql/Dockerfile` build image MySQL theo hai bước:
+1. Từ `mysql:8.4` gốc, gỡ `mysql-shell` (`microdnf remove`) và xóa `/usr/local/bin/gosu`. Hai công cụ này chứa toàn bộ lỗ hổng Critical / High trong image gốc (mysql-shell mang theo Python với `urllib3`, `cryptography`, `pyOpenSSL` cũ; gosu build bằng Go 1.24.6 cũ). Bản thân MySQL Server không có lỗ hổng nào. Dự án và entrypoint không dùng `mysqlsh`.
+2. Chép toàn bộ hệ thống file đã dọn sang image trống (`FROM scratch`), để file đã xóa không còn nằm trong layer của image gốc (trình quét vẫn tìm thấy nếu chỉ xóa ở bước 1). Image trống không kế thừa cấu hình, nên khai báo lại `PATH`, `MYSQL_MAJOR`, `MYSQL_VERSION`, `VOLUME /var/lib/mysql`, `EXPOSE 3306 33060`, `ENTRYPOINT ["docker-entrypoint.sh"]`, `CMD ["mysqld"]` giống `mysql:8.4`.
+
+Image chạy bằng `USER mysql`: entrypoint thấy không phải root nên không gọi `gosu`. `compose.yaml` dùng image này với cùng các biến (`MYSQL_DATABASE`, `MYSQL_ROOT_PASSWORD`) và healthcheck như trước.
 
 Vì mã được chép vào image, sau khi sửa mã hoặc `backend/sql/*.sql` phải chạy `docker compose up --build -d`.
 
@@ -93,6 +99,7 @@ Front-end trong Docker dùng cổng `5000` của host, nên không chạy cùng 
 | Jinja tự escape HTML (chống XSS) | `index.html` |
 | Back-end và MySQL không mở ra ngoài khi chạy Docker; mặc định chỉ lắng nghe `127.0.0.1` | `compose.yaml`, `config.py` |
 | Container chạy bằng user thường `appuser`; image đã cập nhật bản vá Debian và gỡ `pip` | `backend/Dockerfile`, `frontend/Dockerfile` |
+| Image MySQL đã gỡ `mysql-shell` và `gosu` (nguồn lỗ hổng Critical / High), chạy bằng user `mysql` | `mysql/Dockerfile` |
 | File `.env` chứa mật khẩu không bị commit: `/.env` ở thư mục gốc, `.env` trong `backend/`, `frontend/` đều nằm trong `.gitignore` | `.gitignore`, `backend/.gitignore`, `frontend/.gitignore` |
 
 Hệ thống **không có đăng nhập**: ai truy cập được cổng 5000 đều có toàn quyền. Không mở cổng ra mạng ngoài nếu chưa bổ sung xác thực.
