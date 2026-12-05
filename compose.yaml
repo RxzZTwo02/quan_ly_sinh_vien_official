@@ -1,6 +1,7 @@
 services:
   mysql:
-    image: mysql:8.4
+    build: ./mysql
+    image: qlsv-mysql:8.4
     environment:
       MYSQL_DATABASE: qlsv
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-qlsv_root}
