@@ -74,8 +74,10 @@ docker compose down -v     # xóa cả volume dữ liệu
 | Service | Image | Ghi chú |
 |---|---|---|
 | `mysql` | `mysql:8.4` | `utf8mb4`; healthcheck `mysqladmin ping`; **không** mở cổng 3306 ra host (tránh xung đột Laragon); dữ liệu ở volume `mysql_data` |
-| `backend` | `qlsv-backend:2.0` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
-| `frontend` | `qlsv-frontend:2.0` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
+| `backend` | `qlsv-backend:2.1` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
+| `frontend` | `qlsv-frontend:2.1` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
+
+`backend` và `frontend` chạy bằng user `appuser` (UID 1000), không phải root. Compose ghi rõ `user: "1000:1000"`, bỏ mọi capability (`cap_drop: ALL`) và chặn nâng quyền (`security_opt: no-new-privileges:true`). Hai app chỉ đọc file trong `/app` và lắng nghe cổng trên 1024 nên không cần quyền nào thêm. `mysql` giữ cấu hình của image chính thức (tự chuyển sang user `mysql` khi chạy).
 
 Back-end gọi MySQL qua tên service và cổng trong mạng nội bộ của compose (`DB_HOST: mysql`, `DB_PORT: 3306`). 3306 là cổng mặc định mà image `mysql:8.4` lắng nghe bên trong container. Cổng này không mở ra máy host nên không đụng MySQL 3306 của Laragon. Front-end gọi back-end theo cùng cách (`BACKEND_URL: http://backend:5001`).
 
@@ -99,7 +101,8 @@ Dockerfile của cả hai app:
 - dựa trên `python:3.14-slim` và cài `requirements.txt`;
 - chép đúng các file mã nguồn cần chạy vào image: back-end chép thêm `sql/`, front-end chép thêm `templates/`. `.dockerignore` của từng app loại `.env`, `.venv`, `__pycache__`, `*.md`, `*.log` khỏi build context;
 - đặt sẵn `API_HOST` / `FRONTEND_HOST` là `0.0.0.0` và cổng (5001, 5000);
-- chạy `python app.py` bằng Waitress.
+- sau khi cài thư viện và chép mã (các bước này chạy bằng root), tạo user `appuser` (`useradd --create-home --uid 1000 appuser`) và chuyển sang user này (`USER appuser`). File trong `/app` vẫn thuộc root nên app đọc được nhưng không sửa được;
+- chạy `python app.py` bằng Waitress, dưới user `appuser`.
 
 Vì mã được chép vào image, sau khi sửa mã hoặc `backend/sql/*.sql` phải chạy `docker compose up --build -d`.
 
@@ -117,6 +120,7 @@ Front-end trong Docker dùng cổng `5000` của host, nên không chạy cùng 
 | API key tùy chọn, so sánh thời gian hằng | `backend/app.py` |
 | Jinja tự escape HTML (chống XSS) | `index.html` |
 | Back-end và MySQL không mở ra ngoài khi chạy Docker; mặc định chỉ lắng nghe `127.0.0.1` | `compose.yaml`, `config.py` |
+| Container `backend` / `frontend` chạy bằng user thường `appuser` (UID 1000), bỏ mọi capability, chặn nâng quyền | `backend/Dockerfile`, `frontend/Dockerfile`, `compose.yaml` |
 
 Hệ thống **không có đăng nhập**: ai truy cập được cổng 5000 đều có toàn quyền. Không mở cổng ra mạng ngoài nếu chưa bổ sung xác thực.
 

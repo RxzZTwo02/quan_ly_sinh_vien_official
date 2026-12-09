@@ -13,6 +13,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY config.py db.py app.py ./
 COPY sql/ ./sql/
 
+RUN useradd --create-home --uid 1000 appuser
+USER appuser
+
 EXPOSE 5001
 
 CMD ["python", "app.py"]

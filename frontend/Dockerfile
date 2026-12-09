@@ -13,6 +13,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py api_client.py ./
 COPY templates/ ./templates/
 
+RUN useradd --create-home --uid 1000 appuser
+USER appuser
+
 EXPOSE 5000
 
 CMD ["python", "app.py"]

@@ -17,7 +17,12 @@ services:
 
   backend:
     build: ./backend
-    image: qlsv-backend:2.0
+    image: qlsv-backend:2.1
+    user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
@@ -36,7 +41,12 @@ services:
 
   frontend:
     build: ./frontend
-    image: qlsv-frontend:2.0
+    image: qlsv-frontend:2.1
+    user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       BACKEND_URL: http://backend:5001
       FRONTEND_HOST: 0.0.0.0
