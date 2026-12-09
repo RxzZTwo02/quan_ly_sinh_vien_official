@@ -74,8 +74,8 @@ docker compose down -v     # xóa cả volume dữ liệu
 | Service | Image | Ghi chú |
 |---|---|---|
 | `mysql` | `mysql:8.4` | `utf8mb4`; healthcheck `mysqladmin ping`; **không** mở cổng 3306 ra host (tránh xung đột Laragon); dữ liệu ở volume `mysql_data` |
-| `backend` | `qlsv-backend:2.1` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
-| `frontend` | `qlsv-frontend:2.1` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
+| `backend` | `qlsv-backend:2.0` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
+| `frontend` | `qlsv-frontend:2.0` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
 
 `backend` và `frontend` chạy bằng user `appuser` (UID 1000), không phải root. Compose ghi rõ `user: "1000:1000"`, bỏ mọi capability (`cap_drop: ALL`) và chặn nâng quyền (`security_opt: no-new-privileges:true`). Hai app chỉ đọc file trong `/app` và lắng nghe cổng trên 1024 nên không cần quyền nào thêm. `mysql` giữ cấu hình của image chính thức (tự chuyển sang user `mysql` khi chạy).
 

@@ -17,7 +17,7 @@ services:
 
   backend:
     build: ./backend
-    image: qlsv-backend:2.1
+    image: qlsv-backend:2.0
     user: "1000:1000"
     security_opt:
       - no-new-privileges:true
@@ -41,7 +41,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: qlsv-frontend:2.1
+    image: qlsv-frontend:2.0
     user: "1000:1000"
     security_opt:
       - no-new-privileges:true
