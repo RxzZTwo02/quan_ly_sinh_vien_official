@@ -82,22 +82,34 @@ Trình duyệt ──HTTP──▶ Front-end Flask (:5000) ──REST/JSON──
 
 ## Cấu trúc thư mục
 ```
-backend/                    REST API (cổng 5001)
-  app.py                    route API, kiểm tra dữ liệu, xử lý lỗi
-  db.py                     kết nối MySQL, transaction, tạo bảng và nạp dữ liệu mẫu
-  config.py                 đọc biến môi trường / backend\.env
-  sql/schema.sql            lược đồ 4 bảng: students, subjects, grades, tuition
-  sql/seed.sql              dữ liệu mẫu
-  requirements.txt · .env.example · Dockerfile
-frontend/                   giao diện web (cổng 5000)
-  app.py                    route giao diện, CSRF
-  api_client.py             gọi back-end bằng requests
-  templates/index.html      trang duy nhất: form, bảng, biểu đồ, hộp thoại, script cập nhật tại chỗ
-  requirements.txt · .env.example · Dockerfile
-specs/                      tài liệu đặc tả hệ thống
-compose.yaml                chạy mysql + backend + frontend bằng Docker
-.env.example                mẫu file .env cho Docker (sao chép thành .env nếu cần đổi)
-.gitignore                  bỏ qua file .env ở thư mục gốc
+quan_ly_sinh_vien_official/
+├── backend/                    # REST API (cổng 5001)
+│   ├── sql/
+│   │   ├── schema.sql          # lược đồ 4 bảng: students, subjects, grades, tuition
+│   │   └── seed.sql            # dữ liệu mẫu (nạp khi database rỗng)
+│   ├── app.py                  # route API, kiểm tra dữ liệu, xử lý lỗi
+│   ├── db.py                   # kết nối MySQL, transaction, tạo bảng, nạp dữ liệu mẫu
+│   ├── config.py               # đọc biến môi trường / backend\.env
+│   ├── requirements.txt        # Flask, waitress, PyMySQL, cryptography, python-dotenv
+│   ├── .env.example            # mẫu cấu hình khi chạy trực tiếp
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image back-end, chạy bằng user appuser
+├── frontend/                   # giao diện web (cổng 5000)
+│   ├── templates/
+│   │   └── index.html          # trang duy nhất: form, bảng, biểu đồ, hộp thoại, script
+│   ├── app.py                  # route giao diện, CSRF, thông báo, trang lỗi
+│   ├── api_client.py           # gọi back-end bằng requests
+│   ├── requirements.txt        # Flask, waitress, requests, python-dotenv
+│   ├── .env.example            # mẫu cấu hình khi chạy trực tiếp
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image front-end, chạy bằng user appuser
+├── specs/                      # tài liệu đặc tả hệ thống
+├── compose.yaml                # chạy mysql + backend + frontend bằng Docker
+├── .env.example                # mẫu .env cho Docker (sao chép thành .env nếu cần đổi)
+├── .gitignore                  # bỏ qua file .env ở thư mục gốc
+└── README.md                   # tài liệu này
 ```
 
 ## Lấy mã nguồn về máy

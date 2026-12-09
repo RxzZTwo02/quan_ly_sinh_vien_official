@@ -58,21 +58,32 @@ Khi trình duyệt bật JavaScript, bước 1 được gửi bằng `fetch` tha
 
 ## 6. Cấu trúc mã nguồn
 ```
-backend/
-  app.py                    # route REST API, kiểm tra dữ liệu, tìm kiếm, xử lý lỗi
-  db.py                     # kết nối, transaction, khởi tạo/seed DB
-  sql/schema.sql            # lược đồ bảng
-  sql/seed.sql              # dữ liệu mẫu (nạp khi DB rỗng)
-  config.py                 # đọc biến môi trường / .env
-  Dockerfile, .env.example, requirements.txt
-frontend/
-  app.py                    # route giao diện, CSRF, chế độ sửa, giữ tìm kiếm, thông báo (flash), trang lỗi
-  api_client.py             # gọi back-end bằng requests
-  templates/index.html      # giao diện một trang + Chart.js + script cập nhật tại chỗ
-  Dockerfile, .env.example, requirements.txt
-specs/                      # tài liệu đặc tả (thư mục này)
-compose.yaml                # mysql + backend + frontend
-.env.example                # mẫu .env cho Docker Compose (MYSQL_ROOT_PASSWORD, SECRET_KEY, API_TOKEN, SEED_DATA)
-.gitignore                  # bỏ qua .env ở thư mục gốc
-README.md                   # hướng dẫn cài đặt, chạy, xử lý sự cố
+quan_ly_sinh_vien_official/
+├── backend/
+│   ├── sql/
+│   │   ├── schema.sql          # lược đồ bảng
+│   │   └── seed.sql            # dữ liệu mẫu (nạp khi DB rỗng)
+│   ├── app.py                  # route REST API, kiểm tra dữ liệu, tìm kiếm, xử lý lỗi
+│   ├── db.py                   # kết nối, transaction, khởi tạo/seed DB
+│   ├── config.py               # đọc biến môi trường / .env
+│   ├── requirements.txt        # thư viện Python của back-end
+│   ├── .env.example            # mẫu cấu hình
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image back-end, user appuser
+├── frontend/
+│   ├── templates/
+│   │   └── index.html          # giao diện một trang + Chart.js + script cập nhật tại chỗ
+│   ├── app.py                  # route giao diện, CSRF, chế độ sửa, giữ tìm kiếm, thông báo, trang lỗi
+│   ├── api_client.py           # gọi back-end bằng requests
+│   ├── requirements.txt        # thư viện Python của front-end
+│   ├── .env.example            # mẫu cấu hình
+│   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
+│   ├── .dockerignore           # file không chép vào image
+│   └── Dockerfile              # image front-end, user appuser
+├── specs/                      # tài liệu đặc tả (thư mục này)
+├── compose.yaml                # mysql + backend + frontend
+├── .env.example                # mẫu .env cho Docker Compose (MYSQL_ROOT_PASSWORD, SECRET_KEY, API_TOKEN, SEED_DATA)
+├── .gitignore                  # bỏ qua .env ở thư mục gốc
+└── README.md                   # hướng dẫn cài đặt, chạy, xử lý sự cố
 ```
