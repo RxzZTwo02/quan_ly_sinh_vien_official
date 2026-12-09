@@ -1,7 +1,7 @@
-# 01 — Tổng quan
+# 01. Tổng quan
 
 ## 1. Mục tiêu
-Website giúp cán bộ quản lý đào tạo theo dõi trên **một trang duy nhất**:
+Website giúp cán bộ quản lý đào tạo theo dõi trên một trang duy nhất:
 - hồ sơ sinh viên;
 - danh mục môn học;
 - bảng điểm theo học kỳ;
@@ -25,7 +25,7 @@ Website giúp cán bộ quản lý đào tạo theo dõi trên **một trang duy
 ## 3. Người dùng
 | Vai trò | Mô tả |
 |---|---|
-| Người quản lý (giảng viên) | Người duy nhất dùng giao diện web; mọi người truy cập được trang đều có toàn quyền. Đăng nhập / phân quyền là hướng phát triển ([07](07-han-che.md) L-10). |
+| Người quản lý (giảng viên) | Người duy nhất dùng giao diện web; mọi người truy cập được trang đều có toàn quyền. Đăng nhập / phân quyền là hướng phát triển ([07](07-han-che.md) mục 1). |
 | Hệ thống khác (tùy chọn) | Gọi trực tiếp REST API của back-end, có thể yêu cầu `X-API-Key`. |
 
 ## 4. Kiến trúc
@@ -39,7 +39,7 @@ Trình duyệt ──HTTP (HTML form)──▶ Front-end Flask :5000 ──REST/
 ### Luồng xử lý một thao tác ghi (ví dụ thêm sinh viên)
 1. Trình duyệt `POST /save` (form + `csrf_token`) tới front-end.
 2. Front-end kiểm tra CSRF, gọi `POST /api/students` (JSON) tới back-end.
-3. Back-end kiểm tra dữ liệu (sai thì trả `400` liệt kê từng ô sai, BR-19), ghi MySQL trong một transaction, trả `{"message": ...}` hoặc `{"error": ...}`.
+3. Back-end kiểm tra dữ liệu (sai thì trả `400` liệt kê từng ô sai), ghi MySQL trong một transaction, trả `{"message": ...}` hoặc `{"error": ...}`.
 4. Front-end lưu thông báo thành công / lỗi vào session (flash) rồi chuyển hướng `302` về `/` (mẫu Post/Redirect/Get). Thông báo hiện một lần ở trang tiếp theo, không nằm trên URL.
 5. Trang chủ gọi lại các API đọc và hiển thị thông báo.
 
@@ -70,7 +70,9 @@ frontend/
   api_client.py             # gọi back-end bằng requests
   templates/index.html      # giao diện một trang + Chart.js + script cập nhật tại chỗ
   Dockerfile, .env.example, requirements.txt
-specs/                      # tài liệu đặc tả (thư mục này), báo cáo kiểm thử
+specs/                      # tài liệu đặc tả (thư mục này)
 compose.yaml                # mysql + backend + frontend
+.env.example                # mẫu .env cho Docker Compose (MYSQL_ROOT_PASSWORD, SECRET_KEY, API_TOKEN, SEED_DATA)
+.gitignore                  # bỏ qua .env ở thư mục gốc
 README.md                   # hướng dẫn cài đặt, chạy, xử lý sự cố
 ```

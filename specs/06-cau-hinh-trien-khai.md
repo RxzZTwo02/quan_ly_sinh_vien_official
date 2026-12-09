@@ -1,7 +1,17 @@
-# 06 — Cấu hình và triển khai
+# 06. Cấu hình và triển khai
 
 ## 1. Biến môi trường
-Đọc từ biến môi trường hoặc file `.env` trong thư mục của từng app (`backend/.env`, `frontend/.env`). Mẫu: `*/.env.example`. Giá trị mặc định khớp MySQL của Laragon nên chạy trực tiếp **không cần** `.env`.
+Dự án có ba file `.env`, mỗi file dùng cho một cách chạy. Cả ba đều không đưa lên Git; mẫu của từng file là `.env.example` nằm cùng thư mục.
+
+| File | Dùng khi | Ai đọc |
+|---|---|---|
+| `backend/.env` | Chạy trực tiếp | `backend/config.py` (`load_dotenv`) |
+| `frontend/.env` | Chạy trực tiếp | `frontend/app.py` (`load_dotenv`) |
+| `.env` ở thư mục gốc | Chạy Docker Compose | Docker Compose, để điền các `${…}` trong `compose.yaml` (mục 3) |
+
+Các file này không xung đột nhau. Khi chạy Docker, `.dockerignore` loại `backend/.env` và `frontend/.env` khỏi image, và `load_dotenv` mặc định không ghi đè biến môi trường compose đã truyền vào. Khi chạy trực tiếp, không app nào đọc `.env` ở thư mục gốc.
+
+Mục này liệt kê biến cho cách chạy trực tiếp. Giá trị mặc định khớp MySQL của Laragon nên chạy trực tiếp không cần `.env`. Biến cho Docker xem mục 3.
 
 ### Back-end
 | Biến | Mặc định | Ý nghĩa |
@@ -47,9 +57,9 @@ Hướng dẫn chi tiết từng lệnh (clone, tạo/kích hoạt/xóa venv, ki
 
 **Áp dụng thay đổi mã**: Waitress không tự nạp lại mã, và Flask (không bật debug) lưu cache template. Vì vậy sau khi sửa `.py` hoặc `templates/index.html` phải dừng (Ctrl+C) rồi chạy lại app tương ứng.
 
-**Chạy trùng**: chạy `app.py` lần thứ hai với cùng cổng thì app dừng ngay, báo `Cổng … đang được dùng…` ([07](07-han-che.md) L-15). Xem process đang giữ cổng bằng `Get-NetTCPConnection -LocalPort 5000,5001 -State Listen`.
+**Chạy trùng**: chạy `app.py` lần thứ hai với cùng cổng thì app dừng ngay, báo `Cổng … đang được dùng…` ([07](07-han-che.md) mục 3). Xem process đang giữ cổng bằng `Get-NetTCPConnection -LocalPort 5000,5001 -State Listen`.
 
-**Ghi log ra file**: chạy `python app.py > log.txt 2>&1` (hoặc qua pipe) được bình thường. Cả hai app tự đặt `stdout` / `stderr` sang UTF-8 khi khởi động, nên tiếng Việt không làm app dừng vì `UnicodeEncodeError` (BUG-04); file log là UTF-8.
+**Ghi log ra file**: chạy `python app.py > log.txt 2>&1` (hoặc qua pipe) được bình thường. Cả hai app tự đặt `stdout` / `stderr` sang UTF-8 khi khởi động, nên tiếng Việt không làm app dừng vì `UnicodeEncodeError`; file log là UTF-8.
 
 Các lỗi thường gặp khác (venv, ExecutionPolicy, CSRF, API key…): xem mục *Xử lý sự cố* trong [README.md](../README.md).
 
@@ -67,11 +77,28 @@ docker compose down -v     # xóa cả volume dữ liệu
 | `backend` | `qlsv-backend:2.0` (build `./backend`) | Chờ `mysql` healthy; thử kết nối 30 lần; chỉ truy cập nội bộ |
 | `frontend` | `qlsv-frontend:2.0` (build `./frontend`) | Mở `127.0.0.1:5000` trên host; gọi `http://backend:5001`; chờ back-end tối đa 10 giây (`API_TIMEOUT: 10`, thay cho mặc định 5) |
 
-Biến tùy chọn trong `.env` cạnh `compose.yaml`: `MYSQL_ROOT_PASSWORD` (mặc định `qlsv_root`), `SECRET_KEY`, `API_TOKEN`, `SEED_DATA` (mặc định `yes`).
+Back-end gọi MySQL qua tên service và cổng trong mạng nội bộ của compose (`DB_HOST: mysql`, `DB_PORT: 3306`). 3306 là cổng mặc định mà image `mysql:8.4` lắng nghe bên trong container. Cổng này không mở ra máy host nên không đụng MySQL 3306 của Laragon. Front-end gọi back-end theo cùng cách (`BACKEND_URL: http://backend:5001`).
 
+### Biến trong `.env` gốc
+Compose đọc `.env` cạnh `compose.yaml` (mẫu: `.env.example` ở thư mục gốc). File không bắt buộc: biến nào thiếu thì dùng giá trị mặc định trong `compose.yaml` (dạng `${TÊN:-mặc định}`).
+
+| Biến | Mặc định | Truyền vào | Ghi chú |
+|---|---|---|---|
+| `MYSQL_ROOT_PASSWORD` | `qlsv_root` | `mysql` (mật khẩu root), `backend` (`DB_PASSWORD`) | Chỉ áp dụng khi volume `mysql_data` được tạo lần đầu. Đổi sau đó thì back-end dùng mật khẩu mới còn MySQL giữ mật khẩu cũ, nên phải `docker compose down -v` |
+| `SECRET_KEY` | *(rỗng)* | `frontend` | Rỗng thì front-end sinh khóa ngẫu nhiên mỗi lần container khởi động |
+| `API_TOKEN` | *(rỗng)* | `backend`, `frontend` | Cùng một giá trị cho hai app nên luôn khớp. Rỗng thì back-end không kiểm tra API key |
+| `SEED_DATA` | `yes` | `backend` | Như ở mục 1 |
+
+Biến được truyền vào container lúc chạy, không nằm trong image, nên Dockerfile không khai báo `SECRET_KEY` hay `API_TOKEN`. Sửa `.env` xong thì chạy `docker compose up -d` để tạo lại các container liên quan; `docker compose restart` giữ biến cũ.
+
+### Chạy từng service
+Chạy hay khởi động lại riêng một service vẫn dùng `docker compose` (`docker compose up -d backend`, `docker compose restart frontend`) để giữ cấu hình trong `compose.yaml` và `.env`. `depends_on` lo thứ tự: chạy `backend` thì compose bật `mysql` trước và chờ healthcheck đạt; chạy `frontend` thì bật cả `mysql` và `backend`. Thêm `--no-deps` thì compose bỏ qua các service phụ thuộc. Không dùng `docker run` trực tiếp: container khi đó không nhận biến từ compose, không ở chung mạng nên không gọi được `mysql` hay `backend`.
+
+### Image
 Dockerfile của cả hai app:
 - dựa trên `python:3.14-slim` và cài `requirements.txt`;
-- chép mã nguồn vào image: back-end chép thêm `sql/`, front-end chép thêm `templates/`;
+- chép đúng các file mã nguồn cần chạy vào image: back-end chép thêm `sql/`, front-end chép thêm `templates/`. `.dockerignore` của từng app loại `.env`, `.venv`, `__pycache__`, `*.md`, `*.log` khỏi build context;
+- đặt sẵn `API_HOST` / `FRONTEND_HOST` là `0.0.0.0` và cổng (5001, 5000);
 - chạy `python app.py` bằng Waitress.
 
 Vì mã được chép vào image, sau khi sửa mã hoặc `backend/sql/*.sql` phải chạy `docker compose up --build -d`.

@@ -1,4 +1,4 @@
-# 05 — Giao diện (front-end)
+# 05. Giao diện (front-end)
 
 - Địa chỉ mặc định: `http://127.0.0.1:5000`
 - Mã nguồn: `frontend/app.py`, `frontend/api_client.py`, `frontend/templates/index.html`.
@@ -19,7 +19,7 @@
 | POST | `/tuition/delete/<id>` | Xóa học phí | `DELETE /api/tuition/<id>` |
 | GET | `/health` | `200 {"frontend":"ok","backend":{...}}` hoặc `503` khi back-end lỗi | `GET /api/health` |
 
-### Giữ kết quả tìm kiếm (FR-32)
+### Giữ kết quả tìm kiếm
 - Hằng `SEARCH_PARAMS = ("q", "q_subject", "q_grade", "q_tuition")` và hàm `active_searches()` trong `frontend/app.py` lấy các từ khóa đang dùng (bỏ ô rỗng); template nhận chúng qua biến `searches`.
 - Link **Sửa** và **Hủy** ở cả 4 mục: `url_for('index', <tham số sửa>, **searches)`, nên giữ mọi từ khóa.
 - Mọi form POST (4 form nhập liệu, 4 loại form xóa) có ô ẩn chứa các từ khóa (macro Jinja `keep_search`). `call_and_redirect()` đọc lại chúng từ form và đưa vào địa chỉ chuyển hướng `/?q=…`. Ô ẩn không được tính khi xét "đang nhập dở" (mục 7).
@@ -27,7 +27,7 @@
 - Nút **Tất cả** của mỗi mục chỉ bỏ từ khóa của mục đó (bộ lọc Jinja `without`).
 - Không có từ khóa nào thì các địa chỉ giữ dạng cũ, không có tham số rỗng.
 
-### Thông báo (chống giả mạo, BUG-05)
+### Thông báo (chống giả mạo)
 - Sau khi lưu / xóa, `call_and_redirect()` ghi thông báo của back-end vào session bằng `flash(…, "success" | "error")` rồi chuyển hướng về `/` (kèm các từ khóa đang tìm). Lỗi back-end có `field` (xem `04-api.md`) được flash với category `"error:<tên ô>"`; trang render hộp đỏ có thêm `data-field="<tên ô>"` để script hiện lỗi tại ô (mục 4). `index()` đọc `get_flashed_messages(with_categories=True)`: mỗi thông báo hiện **một lần**, F5 không hiện lại.
 - Trang chính **không** đọc thông báo từ URL. Trước đây `/?error=<chữ bất kỳ>` hiện thành hộp đỏ giống thông báo thật, nên có thể gửi link chứa thông báo giả (content spoofing).
 - Thông báo lỗi khác do chính server tạo khi tải trang (không tìm thấy bản ghi cần sửa, back-end tắt) vẫn hiện như cũ.
@@ -37,7 +37,7 @@
 - Lỗi khi tải trang chính (back-end tắt, MySQL tắt…) → vẫn render trang với dữ liệu rỗng và thông báo lỗi; mã HTTP `503` nếu back-end trả/không kết nối được (503), ngược lại `502`.
 - Tham số sửa trỏ tới bản ghi không tồn tại → thông báo "Không tìm thấy sinh viên / môn học / bản ghi điểm / bản ghi học phí cần sửa."
 - `id` trong form sửa không phải số (vd `abc`, `-5`) → `400 "Mã bản ghi không hợp lệ."`.
-- Trang lỗi (`400`, `404`, `405`, `500`) là trang tiếng Việt của chương trình (`handle_http_error` + `ERROR_PAGE` trong `frontend/app.py`), không phải trang tiếng Anh mặc định của Flask (BUG-09). Mô tả đã đặt khi `abort()` được giữ nguyên (vd lỗi CSRF); mô tả mặc định thì thay bằng: 400 "Yêu cầu không hợp lệ.", 404 "Không tìm thấy trang hoặc bản ghi." (vd `POST /delete/-1`), 405 "Thao tác không được hỗ trợ.", 500 "Máy chủ gặp lỗi. Hãy thử lại sau.". Thông báo nằm trong thẻ `<p>` đầu tiên, nên khi có JavaScript nó hiện thành hộp đỏ ngay trong giao diện (mục 6, "Trường hợp đặc biệt"); khi tắt JavaScript thì trang lỗi có link "Về trang chính".
+- Trang lỗi (`400`, `404`, `405`, `500`) là trang tiếng Việt của chương trình (`handle_http_error` + `ERROR_PAGE` trong `frontend/app.py`), không phải trang tiếng Anh mặc định của Flask. Mô tả đã đặt khi `abort()` được giữ nguyên (vd lỗi CSRF); mô tả mặc định thì thay bằng: 400 "Yêu cầu không hợp lệ.", 404 "Không tìm thấy trang hoặc bản ghi." (vd `POST /delete/-1`), 405 "Thao tác không được hỗ trợ.", 500 "Máy chủ gặp lỗi. Hãy thử lại sau.". Thông báo nằm trong thẻ `<p>` đầu tiên, nên khi có JavaScript nó hiện thành hộp đỏ ngay trong giao diện (mục 6, "Trường hợp đặc biệt"); khi tắt JavaScript thì trang lỗi có link "Về trang chính".
 
 ## 2. CSRF
 - Token 32 byte ngẫu nhiên lưu trong session (cookie `HttpOnly`, `SameSite=Lax`).
@@ -64,17 +64,17 @@ Mỗi mục 6–9 gồm form, hàng nút (xem "Hàng nút và chọn dòng" bên
    - Bảng: Mã SV · Họ tên · Lớp · Email.
 7. **Môn học** (`#subjects`): form Mã môn, Tên môn, Tín chỉ (1–10, ô hiện sẵn 0 nên phải nhập số tín chỉ thật); khi sửa có dòng nhắc. Ô tìm kiếm (`q_subject`) + nút **Tất cả**. Bảng Mã môn · Tên môn · Tín chỉ. Nếu môn đã có điểm, hộp xác nhận xóa nêu số bản ghi điểm sẽ bị xóa theo.
 8. **Bảng điểm** (`#grades`)
-   - Form: chọn sinh viên và chọn môn (luôn đủ danh sách, không bị lọc theo ô tìm kiếm), chọn học kỳ (ô sổ xuống "Chọn học kỳ", `HK2-2026` … `HK1-2024`, BR-08), 3 điểm (0–10, bước 0,1, mặc định 0); khi sửa có dòng nhắc. Khi sửa bản ghi có học kỳ ngoài danh sách, ô học kỳ về "Chọn học kỳ" và phải chọn lại.
+   - Form: chọn sinh viên và chọn môn (luôn đủ danh sách, không bị lọc theo ô tìm kiếm), chọn học kỳ (ô sổ xuống "Chọn học kỳ", `HK2-2026` … `HK1-2024`), 3 điểm (0–10, bước 0,1, mặc định 0); khi sửa có dòng nhắc. Khi sửa bản ghi có học kỳ ngoài danh sách, ô học kỳ về "Chọn học kỳ" và phải chọn lại.
    - Ô tìm kiếm (`q_grade`) + nút **Tất cả**.
    - Bảng: Mã SV · Sinh viên · Môn học · Học kỳ · Chuyên cần · Giữa kỳ · Cuối kỳ · Tổng kết.
    - Ba cột điểm thành phần hiển thị gọn bằng bộ lọc `plain_number` (`9` thay vì `9.0`, giữ `8.5`). Cột Tổng kết luôn có 2 chữ số thập phân.
 9. **Học phí và công nợ** (`#tuition`)
-   - Form: chọn sinh viên (luôn đủ danh sách, như ở Bảng điểm), chọn học kỳ (như ở Bảng điểm), phải đóng (bước 1.000, mặc định 0), đã đóng (bước 1.000, mặc định 0), **Ngày đóng học phí** (ô ngày, bắt buộc, BR-15), ghi chú; khi sửa có dòng nhắc.
+   - Form: chọn sinh viên (luôn đủ danh sách, như ở Bảng điểm), chọn học kỳ (như ở Bảng điểm), phải đóng (bước 1.000, mặc định 0), đã đóng (bước 1.000, mặc định 0), **Ngày đóng học phí** (ô ngày, bắt buộc), ghi chú; khi sửa có dòng nhắc.
    - Ô tìm kiếm (`q_tuition`) + nút **Tất cả**.
    - Bảng: Mã SV · Sinh viên · Học kỳ · Phải đóng · Đã đóng · Còn nợ · Ngày đóng (`—` nếu trống, chỉ gặp ở bản ghi cũ) · Trạng thái ("Đã hoàn thành" xanh / "Còn nợ" cam).
 10. **Chân trang**: công nghệ và liên kết `/health`.
 
-Các cột chữ tự do (Họ tên, Lớp, Email; Tên môn; cột Sinh viên và Môn học ở Bảng điểm; cột Sinh viên ở Học phí) có class `wrap`: chữ được xuống dòng, kể cả chuỗi dài không có khoảng trắng (`overflow-wrap: anywhere`, tối thiểu `12ch`), nên bảng không bị kéo rộng ra ngoài khung (BUG-07). Các cột mã, học kỳ, số, tiền giữ trên một dòng. Màn hình hẹp hơn bảng thì vẫn cuộn ngang trong khung bảng (`.table-wrap`).
+Các cột chữ tự do (Họ tên, Lớp, Email; Tên môn; cột Sinh viên và Môn học ở Bảng điểm; cột Sinh viên ở Học phí) có class `wrap`: chữ được xuống dòng, kể cả chuỗi dài không có khoảng trắng (`overflow-wrap: anywhere`, tối thiểu `12ch`), nên bảng không bị kéo rộng ra ngoài khung. Các cột mã, học kỳ, số, tiền giữ trên một dòng. Màn hình hẹp hơn bảng thì vẫn cuộn ngang trong khung bảng (`.table-wrap`).
 
 Mỗi bảng vẫn có cột **Thao tác** (link Sửa, nút Xóa trên từng dòng) trong HTML, nhưng cột này bị ẩn khi có JavaScript. Xem "Khi tắt JavaScript" bên dưới.
 
@@ -91,7 +91,7 @@ Trong `<head>` có `<link rel="icon" href="data:,">` (biểu tượng rỗng), �
 - Chọn dòng rồi bấm **Sửa** ở hàng nút: mở `/?<tham số>=<id>`. Front-end gọi `GET /api/<…>/<id>` rồi điền sẵn form; ô chọn sinh viên / môn học được chọn sẵn.
 - Số tiền và điểm hiển thị gọn nhờ bộ lọc Jinja `plain_number`, ví dụ `8000000` thay vì `8000000.0`.
 - Form có trường ẩn `id` và thuộc tính `data-editing-label` (mã, tên của bản ghi đang sửa, dùng trong hộp thoại ở mục 7). Dòng đang sửa trong bảng được tô vàng, có thêm vạch cam bên trái (`tr.is-editing`) để phân biệt với dòng đang chọn. Nút lưu đổi thành **Lưu thay đổi**, có thêm nút **Hủy**.
-- Dòng đang sửa được đưa lên **đầu bảng** (FR-33), kể cả khi bảng đang hiện kết quả tìm kiếm; các dòng khác giữ thứ tự cũ. Việc này làm ở phía server bằng bộ lọc Jinja `editing_first` (sắp xếp ổn định) trên vòng lặp của 4 bảng, không áp dụng cho ô chọn sinh viên / môn học, và vẫn đúng khi tắt JavaScript.
+- Dòng đang sửa được đưa lên **đầu bảng**, kể cả khi bảng đang hiện kết quả tìm kiếm; các dòng khác giữ thứ tự cũ. Việc này làm ở phía server bằng bộ lọc Jinja `editing_first` (sắp xếp ổn định) trên vòng lặp của 4 bảng, không áp dụng cho ô chọn sinh viên / môn học, và vẫn đúng khi tắt JavaScript.
 - Lưu thành công hoặc bấm **Hủy** thì thoát chế độ sửa; địa chỉ không còn tham số sửa nên dòng về lại vị trí cũ và hết tô vàng. Bấm **Hủy** là bỏ mọi thay đổi chưa lưu của form đó, không hỏi lại (mục 7).
 - Lưu bị lỗi (ví dụ trùng, 409) thì vẫn ở chế độ sửa và giữ dữ liệu đã nhập (mục 6). Riêng khi tắt JavaScript, trang chuyển hướng về `/` (kèm thông báo lỗi) nên thoát chế độ sửa.
 - Mỗi lúc chỉ sửa một bản ghi trên cả trang, vì link Sửa chỉ mang một tham số sửa. Đang sửa mà bấm **Sửa** bản ghi khác (cùng mục hay mục khác) thì luôn hỏi trước "Chưa hoàn tất sửa thông tin", kể cả khi chưa đổi gì (mục 7).
@@ -126,7 +126,7 @@ Hàng nút dưới mỗi form, từ trái sang:
 - **Làm mới** là nút `type="reset"` thông thường: đưa form về giá trị lúc mở trang, tức là trống trừ các giá trị mặc định.
 
 ## 4. Kiểm tra phía trình duyệt
-Các ô nhập có `required`, `maxlength`, `min`/`max` tương ứng quy tắc ở back-end. Ô Mã SV và Mã môn có thêm `pattern="\s*[A-Za-z0-9]+\s*"` (BR-02, BR-05; cho phép khoảng trắng hai đầu vì back-end tự cắt), kèm `title` giải thích để trình duyệt hiện khi nhập sai. Ô Email (`type="email"`) có thêm `pattern` theo BR-03, vì `type="email"` vẫn nhận `a@b` (không có dấu chấm). Ô Họ tên và Lớp cũng có `pattern` theo BR-20 (dùng `\p{L}`, `\p{N}`: trình duyệt hiện nay biên dịch `pattern` với cờ `v` nên hiểu được). Đây chỉ là hỗ trợ người dùng; **back-end mới là nơi kiểm tra chính thức**.
+Các ô nhập có `required`, `maxlength`, `min`/`max` tương ứng quy tắc ở back-end. Ô Mã SV và Mã môn có thêm `pattern="\s*[A-Za-z0-9]+\s*"` (cho phép khoảng trắng hai đầu vì back-end tự cắt), kèm `title` giải thích để trình duyệt hiện khi nhập sai. Ô Email (`type="email"`) có thêm `pattern` theo quy tắc email ([02](02-yeu-cau-chuc-nang.md) mục 1), vì `type="email"` vẫn nhận `a@b` (không có dấu chấm). Ô Họ tên và Lớp cũng có `pattern` theo quy tắc ký tự của hai ô này (dùng `\p{L}`, `\p{N}`: trình duyệt hiện nay biên dịch `pattern` với cờ `v` nên hiểu được). Đây chỉ là hỗ trợ người dùng; **back-end mới là nơi kiểm tra chính thức**.
 
 **Bong bóng tiếng Việt.** Bong bóng kiểm tra mặc định của trình duyệt đi theo ngôn ngữ của trình duyệt (vd "Value must be less than or equal to 10."). Script (phần "Kiểm tra dữ liệu nhập") thay bằng câu tiếng Việt qua `setCustomValidity`, cho mọi ô của 4 form nhập liệu:
 
@@ -141,7 +141,9 @@ Các ô nhập có `required`, `maxlength`, `min`/`max` tương ứng quy tắc 
 
 Nhãn lấy từ `<label>` của ô, bỏ phần trong ngoặc ở cuối ("(0–10)", "(VNĐ)"). Câu được tính lại khi người dùng sửa form (`input` / `change`), ngay trước khi trình duyệt hiện bong bóng (sự kiện `invalid`), khi tải trang, sau mỗi lần thay vùng dữ liệu, sau **Làm mới** và sau khi điền lại bản nháp.
 
-**Lỗi back-end tại ô.** Back-end trả lỗi có `field` (trùng mã sinh viên / mã môn, trùng học kỳ ở Bảng điểm / Học phí, phải đóng < đã đóng, thiếu ngày đóng học phí…) thì script không đưa lỗi đó lên hộp đỏ mà đặt nó làm câu kiểm tra của ô đó trên form vừa gửi rồi gọi `reportValidity()`: bong bóng hiện tại ô, con trỏ nằm ở ô, dữ liệu đã nhập được giữ. Câu này giữ tới khi người dùng sửa bất kỳ ô nào của form đó; bấm lưu lại mà chưa sửa gì thì trình duyệt chặn ngay, không gửi. Khi tắt JavaScript, lỗi vẫn hiện ở hộp đỏ như các lỗi khác.
+**Lỗi back-end tại ô.** Back-end trả lỗi có `field` (trùng học kỳ ở Bảng điểm / Học phí, phải đóng < đã đóng, thiếu ngày đóng học phí…) thì script không đưa lỗi đó lên hộp đỏ mà đặt nó làm câu kiểm tra của ô đó trên form vừa gửi rồi gọi `reportValidity()`: bong bóng hiện tại ô, con trỏ nằm ở ô, dữ liệu đã nhập được giữ. Câu này giữ tới khi người dùng sửa bất kỳ ô nào của form đó; bấm lưu lại mà chưa sửa gì thì trình duyệt chặn ngay, không gửi. Khi tắt JavaScript, lỗi vẫn hiện ở hộp đỏ như các lỗi khác.
+
+Lỗi không có `field` hiện ở hộp đỏ đầu màn hình, form vẫn giữ dữ liệu đã nhập. Đó là các lỗi của form Sinh viên và Môn học (kể cả trùng mã, ví dụ "Mã sinh viên SV001 đã tồn tại."), cùng các lỗi điểm chung như "Điểm phải nằm trong khoảng 0–10…".
 
 ## 5. Biểu đồ
 - Dữ liệu nhúng vào trang qua `<script type="application/json" id="dashboard-data">` (Jinja `tojson`).
@@ -176,7 +178,7 @@ Mã nguồn: khối `<script>` cuối `frontend/templates/index.html`. Phía ser
 | Front-end tắt (không gọi được `fetch`) | "Không kết nối được máy chủ front-end. Hãy kiểm tra frontend/app.py còn đang chạy." |
 
 ## 7. Hỏi trước khi mất dữ liệu đang nhập dở
-Mỗi thao tác thành công đều thay toàn bộ các vùng dữ liệu (mục 6), nên dữ liệu đang gõ dở ở các form sẽ mất. Vì vậy script hỏi người dùng **trước** khi thao tác chạy (FR-27). Chỉ áp dụng khi có JavaScript.
+Mỗi thao tác thành công đều thay toàn bộ các vùng dữ liệu (mục 6), nên dữ liệu đang gõ dở ở các form sẽ mất. Vì vậy script hỏi người dùng **trước** khi thao tác chạy. Chỉ áp dụng khi có JavaScript.
 
 **Form "đang nhập dở"**
 - Là một trong 4 form nhập liệu (thuộc tính `data-entry` = tên mục, `data-edit-param` = tham số sửa của mục).
@@ -200,7 +202,7 @@ Với thao tác xóa, hộp xác nhận xóa (mục 8) hiện trước. Bấm **
 
 **Chưa hoàn tất sửa thông tin**
 - Đang sửa mà bấm **Sửa** bản ghi khác thì chế độ sửa hiện tại sẽ bị bỏ, nên luôn hỏi trước, dù đã đổi gì hay chưa.
-- Các thao tác khác làm thay trang (xóa, lưu mục khác, tìm kiếm, Tất cả, Back / Forward) chỉ hỏi khi form đang sửa đã có thay đổi (bảng "Khi nào hỏi" ở trên); chưa đổi gì thì thoát chế độ sửa mà không hỏi, vì không có gì để mất ([07](07-han-che.md) L-13).
+- Các thao tác khác làm thay trang (xóa, lưu mục khác, tìm kiếm, Tất cả, Back / Forward) chỉ hỏi khi form đang sửa đã có thay đổi (bảng "Khi nào hỏi" ở trên); chưa đổi gì thì thoát chế độ sửa mà không hỏi, vì không có gì để mất ([07](07-han-che.md) mục 1).
 - Script nhận ra trường hợp này khi link Sửa (`unfinishedEdits`) có tham số sửa khác với form đang sửa.
 
 **Hộp thoại** (`<dialog id="unsaved-dialog">`, mở bằng `showModal()`)
@@ -238,4 +240,4 @@ Chọn dòng rồi bấm **Xóa** ở bất kỳ mục nào sẽ hiện hộp th
 - Nội dung lấy từ các thuộc tính `data-confirm-what`, `data-confirm-target`, `data-confirm-note` của form xóa. Script đưa vào hộp thoại dưới dạng chữ thuần (`textContent`), nên tên có dấu nháy hay ký tự đặc biệt vẫn hiện đúng.
 - Bấm **Xóa** xong, nếu có form ở mục khác đang nhập dở thì hộp thoại ở mục 7 hiện tiếp.
 - Đang mở hộp xác nhận mà bấm Back / Forward thì bị bỏ qua, giống mục 7.
-- Hộp xác nhận cần JavaScript. Khi tắt JavaScript, bấm Xóa là xóa ngay (NFR-08).
+- Hộp xác nhận cần JavaScript. Khi tắt JavaScript, bấm Xóa là xóa ngay.

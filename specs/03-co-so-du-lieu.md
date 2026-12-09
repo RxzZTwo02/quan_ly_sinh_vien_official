@@ -1,4 +1,4 @@
-# 03 — Cơ sở dữ liệu
+# 03. Cơ sở dữ liệu
 
 - Hệ quản trị: MySQL 8, engine InnoDB, bảng mã `utf8mb4` / `utf8mb4_unicode_ci`.
 - Database mặc định: `qlsv`, do back-end tự tạo (`CREATE DATABASE IF NOT EXISTS`) khi khởi động.
@@ -21,7 +21,7 @@ Xóa sinh viên hoặc môn học sẽ xóa dây chuyền (`ON DELETE CASCADE`) 
 | `class_name` | VARCHAR(50) | NOT NULL |
 | `email` | VARCHAR(120) | NOT NULL |
 
-Quy tắc định dạng chỉ được kiểm tra ở back-end, **không** có CHECK trong DB ([02](02-yeu-cau-chuc-nang.md) BR-02, BR-03, BR-20): mã chỉ gồm `A–Z`, `0–9`; họ tên, lớp giới hạn ký tự; email đúng dạng. Dữ liệu nhập từ trước khi có các quy tắc này, hoặc nhập thẳng vào MySQL (phpMyAdmin), có thể không khớp; khi sửa trên giao diện thì phải sửa cho đúng mới lưu được.
+Quy tắc định dạng chỉ được kiểm tra ở back-end, **không** có CHECK trong DB ([02](02-yeu-cau-chuc-nang.md) mục 1): mã chỉ gồm `A–Z`, `0–9`; họ tên, lớp giới hạn ký tự; email đúng dạng. Dữ liệu nhập từ trước khi có các quy tắc này, hoặc nhập thẳng vào MySQL (phpMyAdmin), có thể không khớp; khi sửa trên giao diện thì phải sửa cho đúng mới lưu được.
 
 ## 3. Bảng `subjects`
 | Cột | Kiểu | Ràng buộc |
@@ -42,9 +42,9 @@ Quy tắc định dạng chỉ được kiểm tra ở back-end, **không** có 
 | `midterm` | DOUBLE | NOT NULL, DEFAULT 0, CHECK 0–10 |
 | `final` | DOUBLE | NOT NULL, DEFAULT 0, CHECK 0–10 |
 
-Khóa duy nhất `uq_grades (student_id, subject_id, semester)`: cả khi thêm (`POST /api/grades`, `INSERT` thường, không ghi đè) lẫn khi sửa (`PUT /api/grades/<id>`), lệnh vi phạm khóa này (lỗi MySQL 1062) được trả về `409` (BR-17).
+Khóa duy nhất `uq_grades (student_id, subject_id, semester)`: cả khi thêm (`POST /api/grades`, `INSERT` thường, không ghi đè) lẫn khi sửa (`PUT /api/grades/<id>`), lệnh vi phạm khóa này (lỗi MySQL 1062) được trả về `409` ([02](02-yeu-cau-chuc-nang.md) mục 3).
 
-`semester` chỉ nhận các giá trị trong danh sách `SEMESTERS` (BR-08); việc này được kiểm tra ở back-end, không có CHECK trong DB, nên dữ liệu cũ ngoài danh sách vẫn đọc được.
+`semester` chỉ nhận các giá trị trong danh sách `SEMESTERS` ([02](02-yeu-cau-chuc-nang.md) mục 3); việc này được kiểm tra ở back-end, không có CHECK trong DB, nên dữ liệu cũ ngoài danh sách vẫn đọc được.
 
 ## 5. Bảng `tuition`
 | Cột | Kiểu | Ràng buộc |
@@ -57,9 +57,9 @@ Khóa duy nhất `uq_grades (student_id, subject_id, semester)`: cả khi thêm 
 | `due_date` | VARCHAR(10) | NOT NULL, DEFAULT `''` |
 | `note` | VARCHAR(200) | NOT NULL, DEFAULT `''` |
 
-Khóa duy nhất `uq_tuition (student_id, semester)`, dùng giống `uq_grades`: `POST` hoặc `PUT` trùng với bản ghi đã có thì trả `409` (BR-18).
+Khóa duy nhất `uq_tuition (student_id, semester)`, dùng giống `uq_grades`: `POST` hoặc `PUT` trùng với bản ghi đã có thì trả `409` ([02](02-yeu-cau-chuc-nang.md) mục 4).
 
-> Ràng buộc `amount_paid ≤ amount_due` và "ngày đóng học phí bắt buộc" chỉ được kiểm tra ở back-end, không có CHECK trong DB. Cột `due_date` giữ tên cũ nhưng nay là **ngày đóng học phí** (BR-15); bản ghi cũ có `due_date = ''` vẫn hiển thị (`—`), khi sửa thì phải nhập ngày.
+> Ràng buộc `amount_paid ≤ amount_due` và "ngày đóng học phí bắt buộc" chỉ được kiểm tra ở back-end, không có CHECK trong DB. Cột `due_date` giữ tên cũ nhưng nay là **ngày đóng học phí** ([02](02-yeu-cau-chuc-nang.md) mục 4); bản ghi cũ có `due_date = ''` vẫn hiển thị (`—`), khi sửa thì phải nhập ngày.
 
 ## 6. Giá trị tính toán (không lưu)
 | Giá trị | Biểu thức SQL |
@@ -69,13 +69,13 @@ Khóa duy nhất `uq_tuition (student_id, semester)`, dùng giống `uq_grades`:
 
 - Biểu thức điểm tổng kết nằm ở hằng `TOTAL_EXPR` trong `backend/app.py`. Bảng điểm (`GRADE_SELECT`) và phần xếp loại của thống kê (`/api/stats`) dùng chung hằng này, nên xếp loại luôn khớp với số hiển thị.
 - Cột `DECIMAL` được chuyển sang `float` trước khi trả JSON (`db.to_jsonable`).
-- `due_date` được back-end kiểm tra và chuẩn hóa thành `YYYY-MM-DD` trước khi lưu (BR-15); cột trong DB vẫn là `VARCHAR(10)`.
+- `due_date` được back-end kiểm tra và chuẩn hóa thành `YYYY-MM-DD` trước khi lưu ([02](02-yeu-cau-chuc-nang.md) mục 4); cột trong DB vẫn là `VARCHAR(10)`.
 
 ## 7. Kết nối
 - PyMySQL, `DictCursor`, `autocommit=False`, `connect_timeout=5`.
 - Cờ `CLIENT.FOUND_ROWS`: `UPDATE` trả về số dòng **khớp** điều kiện. Vì vậy bấm **Lưu thay đổi** mà không đổi gì (ở cả 4 mục) vẫn được coi là thành công, không bị nhầm thành 404.
 - Lỗi `IntegrityError` được phân loại theo mã lỗi MySQL (hằng số trong `db.py`) ở cả 4 bảng:
-  - `1062` (`ER_DUP_ENTRY`, trùng khóa UNIQUE) → `409`. Sinh viên và môn học báo kèm mã bị trùng và ô bị trùng (`field`), ví dụ "Mã sinh viên SV001 đã tồn tại." (hàm `duplicate_error` trong `backend/app.py`);
+  - `1062` (`ER_DUP_ENTRY`, trùng khóa UNIQUE) → `409`. Sinh viên và môn học báo kèm mã bị trùng, ví dụ "Mã sinh viên SV001 đã tồn tại." (hàm `duplicate_error` trong `backend/app.py`, không gắn `field`). Điểm và học phí báo trùng học kỳ, gắn `"field": "semester"`;
   - `1452` (`ER_NO_REFERENCED_ROW`, khóa ngoại trỏ tới bản ghi không tồn tại) và các lỗi khác → `400`.
 - Mỗi request mở một kết nối mới qua `db.transaction()`: commit khi thành công, rollback khi lỗi, luôn đóng kết nối. Không dùng connection pool.
 - Khởi động: thử kết nối `DB_CONNECT_RETRIES` lần, cách nhau `DB_CONNECT_DELAY` giây (Docker đặt 30 lần).

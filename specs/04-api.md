@@ -1,4 +1,4 @@
-# 04 — REST API (back-end)
+# 04. REST API (back-end)
 
 - Địa chỉ mặc định: `http://127.0.0.1:5001`
 - Định dạng: JSON UTF-8 (tiếng Việt không bị escape). Body request phải là **JSON object**, nếu không trả 400.
@@ -28,9 +28,9 @@ Thiếu hoặc sai → `401 {"error": "Thiếu hoặc sai API key."}`. So sánh 
 | 404 | Không tìm thấy bản ghi hoặc route |
 | 405 | Sai method |
 | 409 | Trùng mã sinh viên / mã môn học; khi thêm hoặc sửa, trùng (SV, môn, học kỳ) của điểm hoặc (SV, học kỳ) của học phí |
-
-Lỗi gắn với một ô cụ thể (trùng mã sinh viên / mã môn, học kỳ, các ô học phí, trùng điểm / học phí) có thêm khóa `field` là tên ô trong body gửi lên, ví dụ `{"error": "Phải nhập thời gian đã đóng học phí.", "field": "due_date"}`. Front-end dùng `field` để hiện lỗi thành bong bóng ngay tại ô đó.
 | 503 | Không kết nối được MySQL |
+
+Ở Bảng điểm và Học phí, lỗi gắn với một ô cụ thể (học kỳ, các ô học phí, trùng điểm / học phí) có thêm khóa `field` là tên ô trong body gửi lên, ví dụ `{"error": "Phải nhập thời gian đã đóng học phí.", "field": "due_date"}`. Front-end dùng `field` để hiện lỗi thành bong bóng ngay tại ô đó. Lỗi của Sinh viên và Môn học, kể cả trùng mã, không có `field`.
 
 ## 3. Endpoint
 
@@ -55,8 +55,8 @@ Danh sách sinh viên, `id` giảm dần. `q` (tùy chọn) khớp `LIKE %q%` tr
 {"student_code": "sv011", "full_name": "Nguyễn Thị Thử", "class_name": "CNTT1", "email": "thu.nt@example.edu.vn"}
 ```
 - `201 {"message": "Đã thêm sinh viên.", "id": 11}` (mã lưu thành `SV011`)
-- `400 "Thông tin sinh viên chưa hợp lệ: <các lỗi>."`: liệt kê từng ô sai, cách nhau bằng `; ` (xem BR-01…BR-03, BR-19). Ví dụ `"Thông tin sinh viên chưa hợp lệ: Họ tên không được để trống; Lớp tối đa 50 ký tự (đang có 51)."`
-- `409 {"error": "Mã sinh viên SV011 đã tồn tại.", "field": "student_code"}` (trùng mã; lỗi ràng buộc khác: `400 "Dữ liệu sinh viên không hợp lệ."`)
+- `400 "Thông tin sinh viên chưa hợp lệ: <các lỗi>."`: liệt kê từng ô sai, cách nhau bằng `; ` (xem quy tắc ở [02](02-yeu-cau-chuc-nang.md) mục 1). Ví dụ `"Thông tin sinh viên chưa hợp lệ: Họ tên không được để trống; Lớp tối đa 50 ký tự (đang có 51)."`
+- `409 {"error": "Mã sinh viên SV011 đã tồn tại."}` (trùng mã; lỗi ràng buộc khác: `400 "Dữ liệu sinh viên không hợp lệ."`)
 
 ### `PUT /api/students/<id>`
 Body và kiểm tra như `POST`. `200 "Đã cập nhật sinh viên."` · `400` · `404` · `409`.
@@ -79,7 +79,7 @@ Danh sách môn học, sắp xếp theo `subject_name`. `q` (tùy chọn) khớp
 `credits` tùy chọn (mặc định 3), phải là số nguyên 1–10.
 - `201 {"message": "Đã thêm môn học.", "id": 6}` (mã lưu thành `INT1005`)
 - `400 "Thông tin môn học chưa hợp lệ: <các lỗi>."`, ví dụ `"Thông tin môn học chưa hợp lệ: Tên môn không được để trống; Số tín chỉ phải là số nguyên từ 1 đến 10."`
-- `409 {"error": "Mã môn học INT1005 đã tồn tại.", "field": "subject_code"}`
+- `409 {"error": "Mã môn học INT1005 đã tồn tại."}`
 
 ### `GET /api/subjects/<id>`
 Một môn học. `404 "Không tìm thấy môn học."`
@@ -89,7 +89,7 @@ Body và kiểm tra giống `POST /api/subjects`.
 - `200 "Đã cập nhật môn học."` (kể cả khi dữ liệu không đổi)
 - `400 "Thông tin môn học chưa hợp lệ: <các lỗi>."`
 - `404 "Không tìm thấy môn học."`
-- `409 {"error": "Mã môn học <mã> đã tồn tại.", "field": "subject_code"}`
+- `409 {"error": "Mã môn học <mã> đã tồn tại."}`
 
 ### `DELETE /api/subjects/<id>`
 Xóa môn học và (cascade) mọi bản ghi điểm của môn đó. `deleted_grades` là số bản ghi điểm bị xóa theo.
@@ -112,11 +112,11 @@ Bảng điểm kèm thông tin sinh viên, môn học và điểm tổng kết. 
 ```
 
 ### `POST /api/grades`
-Thêm mới. Bộ (`student_id`, `subject_id`, `semester`) đã có điểm thì báo trùng, **không** cập nhật bản ghi cũ (BR-17).
+Thêm mới. Bộ (`student_id`, `subject_id`, `semester`) đã có điểm thì báo trùng, **không** cập nhật bản ghi cũ ([02](02-yeu-cau-chuc-nang.md) mục 3).
 ```json
 {"student_id": 2, "subject_id": 4, "semester": "HK2-2025", "attendance": 9, "midterm": 7.5, "final": 8}
 ```
-`semester` phải thuộc danh sách `HK2-2026` … `HK1-2024` (BR-08).
+`semester` phải thuộc danh sách `HK2-2026` … `HK1-2024` ([02](02-yeu-cau-chuc-nang.md) mục 3).
 - `201 {"message": "Đã lưu điểm. Điểm tổng kết được tính theo 10% chuyên cần, 30% giữa kỳ, 60% cuối kỳ.", "id": 19}`
 - `400 {"error": "Học kỳ phải chọn trong danh sách (HK1 hoặc HK2, năm 2024–2026).", "field": "semester"}`
 - `400 "Điểm phải nằm trong khoảng 0–10 và cần chọn sinh viên, môn học, học kỳ."`: cả khi điểm là `"nan"`, `"inf"`, `"-inf"`.
@@ -151,7 +151,7 @@ Học phí kèm thông tin sinh viên và số còn nợ. Sắp xếp học kỳ
 ```
 
 ### `POST /api/tuition`
-Thêm mới. Bộ (`student_id`, `semester`) đã có học phí thì báo trùng, **không** cập nhật bản ghi cũ (BR-18).
+Thêm mới. Bộ (`student_id`, `semester`) đã có học phí thì báo trùng, **không** cập nhật bản ghi cũ ([02](02-yeu-cau-chuc-nang.md) mục 4).
 ```json
 {"student_id": 1, "semester": "HK2-2025", "amount_due": 9000000, "amount_paid": 0, "due_date": "2026-02-28", "note": "Học phí học kỳ"}
 ```
@@ -160,10 +160,10 @@ Thêm mới. Bộ (`student_id`, `semester`) đã có học phí thì báo trùn
 | `field` | Khi nào | `error` |
 |---|---|---|
 | `student_id` | thiếu / không phải số | `Cần chọn sinh viên.` |
-| `semester` | ngoài danh sách `HK2-2026` … `HK1-2024` (BR-08) | `Học kỳ phải chọn trong danh sách (HK1 hoặc HK2, năm 2024–2026).` |
+| `semester` | ngoài danh sách `HK2-2026` … `HK1-2024` | `Học kỳ phải chọn trong danh sách (HK1 hoặc HK2, năm 2024–2026).` |
 | `amount_due` / `amount_paid` | không phải số, âm, ≥ `1e13`, `nan` / `inf` | `Học phí phải đóng phải là một số.` / `… phải từ 0 đến dưới 10.000 tỷ đồng.` (tương tự `Số đã đóng …`) |
-| `amount_due` | `amount_paid > amount_due` (BR-13) | `Số tiền phải đóng bắt buộc phải lớn hơn hoặc bằng số tiền đã đóng.` |
-| `due_date` | thiếu hoặc rỗng (BR-15) | `Phải nhập thời gian đã đóng học phí.` |
+| `amount_due` | `amount_paid > amount_due` | `Số tiền phải đóng bắt buộc phải lớn hơn hoặc bằng số tiền đã đóng.` |
+| `due_date` | thiếu hoặc rỗng | `Phải nhập thời gian đã đóng học phí.` |
 | `due_date` | không phải ngày có thật theo ISO 8601 (`"2026-02-30"`, `"31/12/2026"`); `"20261231"` hợp lệ, lưu thành `"2026-12-31"` | `Ngày đóng học phí phải là ngày có thật, dạng YYYY-MM-DD.` |
 | `note` | dài hơn 200 ký tự | `Ghi chú tối đa 200 ký tự (đang có N).` |
 
@@ -201,7 +201,7 @@ Số liệu cho dashboard.
   }
 }
 ```
-- `gradeLabels/Values`: số bản ghi điểm theo xếp loại (BR-10, tính trên điểm tổng kết đã làm tròn).
+- `gradeLabels/Values`: số bản ghi điểm theo xếp loại ([02](02-yeu-cau-chuc-nang.md) mục 3, tính trên điểm tổng kết đã làm tròn).
   - Luôn đủ 4 nhãn theo thứ tự cố định `["Giỏi", "Khá", "Trung bình", "Cần cố gắng"]` (hằng `GRADE_LABELS`); nhãn không có bản ghi thì giá trị `0`.
   - Chưa có bản ghi điểm nào thì cả hai là mảng rỗng `[]`, và giao diện hiện "Chưa có dữ liệu".
 - `classLabels/Values`: tối đa 8 lớp, sắp theo số sinh viên giảm dần rồi tên lớp.
@@ -225,4 +225,4 @@ Invoke-RestMethod "$api/api/students/$($r.id)" -Method Put -ContentType $json `
 Invoke-RestMethod "$api/api/students/$($r.id)" -Method Delete
 ```
 - Lỗi (4xx/5xx) làm `Invoke-RestMethod` ném ngoại lệ; mã HTTP nằm ở `$_.Exception.Response.StatusCode` trong khối `catch`.
-- Phản hồi có `Content-Type: application/json; charset=utf-8`, nên Windows PowerShell 5.1 đọc đúng tiếng Việt trong kết quả (xem [07](07-han-che.md) L-14).
+- Phản hồi có `Content-Type: application/json; charset=utf-8`, nên Windows PowerShell 5.1 đọc đúng tiếng Việt trong kết quả (xem [07](07-han-che.md) mục 3).
