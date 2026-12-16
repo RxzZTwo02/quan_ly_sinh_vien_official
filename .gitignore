@@ -1,3 +1,6 @@
 # Cấu hình môi trường chứa mật khẩu MySQL, API_TOKEN, SECRET_KEY khi chạy Docker
 /.env
 !/.env.example
+
+# Tài liệu đặc tả, không dùng khi báo cáo
+/specs/
