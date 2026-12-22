@@ -408,6 +408,25 @@
       transform: translateY(-8px);
     }
 
+    /* Không có JavaScript thì không có nút × và script không tự ẩn thông báo: thông báo thành công
+       tự mờ đi sau 4 giây bằng CSS, thông báo lỗi ở lại tới lần tải trang sau. Thông báo không nhận
+       chuột, nên phần trang nằm bên dưới (vd nút menu Học phí) vẫn bấm được. */
+    html:not(.js) .notices {
+      pointer-events: none;
+    }
+
+    html:not(.js) .notice.success {
+      animation: notice-fade .3s ease 4s forwards;
+    }
+
+    @keyframes notice-fade {
+      to {
+        opacity: 0;
+        transform: translateY(-8px);
+        visibility: hidden;
+      }
+    }
+
     .notice-close {
       margin-left: auto;
       padding: 0 4px;
