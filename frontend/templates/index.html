@@ -1599,7 +1599,10 @@
           return el.type === 'date' ? `${label} chưa nhập đủ hoặc không phải ngày có thật.`
             : `${label} phải là một số hợp lệ.`;
         }
-        if (v.valueMissing) {
+        // Ô bắt buộc chỉ có khoảng trắng: back-end cắt khoảng trắng nên coi như để trống (vd Tên môn
+        // học, ô không có pattern; trước đây lọt qua trình duyệt và bị báo ở hộp đỏ đầu trang).
+        const blank = el.required && el.tagName === 'INPUT' && el.value !== '' && !el.value.trim();
+        if (v.valueMissing || blank) {
           return el.dataset.requiredMessage
             || `Vui lòng ${el.tagName === 'SELECT' ? 'chọn' : 'nhập'} ${lowerFirst(label)}.`;
         }
