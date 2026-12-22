@@ -87,10 +87,12 @@ def without(searches, param):
 app.jinja_env.filters["without"] = without
 
 
-def call_and_redirect(func, *args):
-    """Gọi API rồi quay về trang chính (giữ nguyên tìm kiếm). Thông báo thành công / lỗi được lưu
-    trong session (flash) và hiện một lần ở trang tiếp theo, không đặt lên URL: như vậy không ai
-    tạo được link hiện thông báo giả (BUG-05), và F5 không hiện lại thông báo cũ."""
+def call_and_redirect(section, func, *args):
+    """Gọi API rồi quay về mục `section` của trang chính (giữ nguyên tìm kiếm). Thông báo thành công /
+    lỗi được lưu trong session (flash) và hiện một lần ở trang tiếp theo, không đặt lên URL: như vậy
+    không ai tạo được link hiện thông báo giả (BUG-05), và F5 không hiện lại thông báo cũ.
+    `#section` (students, subjects, grades, tuition): khi tắt JavaScript, trang tải lại dừng ở đúng
+    mục vừa thao tác thay vì về đầu trang; có JavaScript thì script bỏ qua phần này."""
     searches = active_searches(request.form)
     try:
         result = func(*args)
@@ -99,18 +101,19 @@ def call_and_redirect(func, *args):
         flash(exc.message, f"error:{exc.field}" if exc.field else "error")
     else:
         flash(result.get("message", "Thành công."), "success")
-    return redirect(url_for("index", **searches))
+    return redirect(url_for("index", _anchor=section, **searches))
 
 
 def save_record(collection, fields):
-    """Form có trường ẩn `id` thì sửa (PUT /api/<collection>/<id>), không có thì thêm mới (POST)."""
+    """Form có trường ẩn `id` thì sửa (PUT /api/<collection>/<id>), không có thì thêm mới (POST).
+    Tên collection trùng id của mục trên trang (students, subjects, grades, tuition)."""
     data = form_data(*fields)
     record_id = request.form.get("id", "").strip()
     if record_id:
         if not record_id.isdecimal():
             abort(400, description="Mã bản ghi không hợp lệ.")
-        return call_and_redirect(api.put, f"/api/{collection}/{record_id}", data)
-    return call_and_redirect(api.post, f"/api/{collection}", data)
+        return call_and_redirect(collection, api.put, f"/api/{collection}/{record_id}", data)
+    return call_and_redirect(collection, api.post, f"/api/{collection}", data)
 
 
 def plain_number(value):
@@ -217,7 +220,7 @@ def save_student():
 
 @app.post("/delete/<int:student_id>")
 def delete_student(student_id):
-    return call_and_redirect(api.delete, f"/api/students/{student_id}")
+    return call_and_redirect("students", api.delete, f"/api/students/{student_id}")
 
 
 @app.post("/subjects/save")
@@ -227,7 +230,7 @@ def save_subject():
 
 @app.post("/subjects/delete/<int:subject_id>")
 def delete_subject(subject_id):
-    return call_and_redirect(api.delete, f"/api/subjects/{subject_id}")
+    return call_and_redirect("subjects", api.delete, f"/api/subjects/{subject_id}")
 
 
 @app.post("/grades/save")
@@ -237,7 +240,7 @@ def save_grade():
 
 @app.post("/grades/delete/<int:grade_id>")
 def delete_grade(grade_id):
-    return call_and_redirect(api.delete, f"/api/grades/{grade_id}")
+    return call_and_redirect("grades", api.delete, f"/api/grades/{grade_id}")
 
 
 @app.post("/tuition/save")
@@ -247,7 +250,7 @@ def save_tuition():
 
 @app.post("/tuition/delete/<int:tuition_id>")
 def delete_tuition(tuition_id):
-    return call_and_redirect(api.delete, f"/api/tuition/{tuition_id}")
+    return call_and_redirect("tuition", api.delete, f"/api/tuition/{tuition_id}")
 
 
 # Trang lỗi tiếng Việt thay cho trang mặc định tiếng Anh của Flask ("Bad Request", "Not Found"...).
