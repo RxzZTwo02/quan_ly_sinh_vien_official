@@ -136,6 +136,11 @@
       max-width: 100%;
     }
 
+    /* Không có JavaScript: canvas trống, chỉ hiện câu trong <noscript> */
+    html:not(.js) .chart-area canvas {
+      display: none;
+    }
+
     .chart-card.wide {
       grid-column: span 1;
     }
@@ -598,24 +603,25 @@
       </div>
     </section>
 
-    <!-- Biểu đồ -->
+    <!-- Biểu đồ (Chart.js cần JavaScript; khi tắt JavaScript, mỗi khung hiện câu no_chart) -->
+    {% set no_chart %}<noscript><p class="muted">Biểu đồ cần JavaScript. Hãy bật JavaScript trong trình duyệt để xem.</p></noscript>{% endset %}
     <section class="dashboard" aria-label="Tổng quan và biểu đồ">
       <div class="chart-card">
         <h2>Tình hình học phí</h2>
         <p>Đối chiếu số phải đóng, đã đóng và còn nợ</p>
-        <div class="chart-area"><canvas id="tuitionChart" aria-label="Biểu đồ học phí"></canvas></div>
+        <div class="chart-area"><canvas id="tuitionChart" aria-label="Biểu đồ học phí"></canvas>{{ no_chart }}</div>
         <div class="chart-note">Đơn vị: VNĐ · Dữ liệu lấy từ các bản ghi học phí hiện có.</div>
       </div>
       <div class="chart-card">
         <h2>Phân loại kết quả học tập</h2>
         <p>Dựa trên điểm tổng kết của các bản ghi điểm</p>
-        <div class="chart-area"><canvas id="gradeChart" aria-label="Biểu đồ phân loại điểm"></canvas></div>
+        <div class="chart-area"><canvas id="gradeChart" aria-label="Biểu đồ phân loại điểm"></canvas>{{ no_chart }}</div>
         <div class="chart-note">Giỏi ≥ 8; Khá ≥ 6,5; Trung bình ≥ 5; còn lại cần cố gắng.</div>
       </div>
       <div class="chart-card">
         <h2>Sinh viên theo lớp</h2>
         <p>Tối đa 8 lớp có nhiều sinh viên nhất</p>
-        <div class="chart-area"><canvas id="classChart" aria-label="Biểu đồ sinh viên theo lớp"></canvas></div>
+        <div class="chart-area"><canvas id="classChart" aria-label="Biểu đồ sinh viên theo lớp"></canvas>{{ no_chart }}</div>
         <div class="chart-note">Biểu đồ tự cập nhật ngay khi dữ liệu thay đổi.</div>
       </div>
     </section>
