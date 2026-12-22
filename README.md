@@ -81,7 +81,7 @@ quan_ly_sinh_vien_official/
 │   ├── templates/
 │   │   └── index.html          # trang duy nhất: form, bảng, biểu đồ, hộp thoại, script
 │   ├── app.py                  # route giao diện, CSRF, thông báo, trang lỗi
-│   ├── api_client.py           # gọi back-end bằng requests
+│   ├── api_client.py           # gọi back-end bằng requests; in log mỗi lời gọi khi LOG_API=yes
 │   ├── requirements.txt        # Flask, waitress, requests, python-dotenv
 │   ├── .env.example            # mẫu cấu hình khi chạy trực tiếp
 │   ├── .gitignore              # bỏ qua .venv, __pycache__, .env
@@ -225,6 +225,7 @@ Front-end lấy dữ liệu từ back-end ngay trên máy chủ, rồi gửi cho
 19:28:53  POST /api/students {'student_code': 'SV001', 'full_name': 'Thử Trùng Mã', ...} → 409, Mã sinh viên SV001 đã tồn tại. (27 ms)
 19:29:04  GET /api/students → lỗi kết nối (ConnectionError) (2038 ms)
 ```
+Chỉ nên bật khi cần xem, vì log in cả dữ liệu gửi đi (họ tên, email, số tiền học phí) và mỗi lần tải trang đã có 5 dòng. Vì vậy mặc định là `LOG_API=no`. Ngoài `yes` còn nhận `y`, `true`, `1`, `on` (không phân biệt hoa thường); giá trị khác coi như tắt.
 
 Nhấn **Ctrl+C** trong từng terminal để dừng chương trình. App không tự nạp lại khi sửa mã nguồn (`.py`, `templates/index.html`), nên sửa xong phải dừng rồi chạy lại app đó.
 
@@ -276,6 +277,7 @@ Mở **http://localhost:5000**.
 - Chỉ front-end mở cổng ra máy (`127.0.0.1:5000`). MySQL và back-end chỉ truy cập được bên trong Docker, nên không xung đột với MySQL cổng 3306 của Laragon. Tuy vậy đừng chạy cùng lúc với front-end chạy trực tiếp, vì cả hai đều dùng cổng 5000.
 - `backend` và `frontend` chạy bằng user `appuser` (UID 1000) chứ không phải root. `compose.yaml` còn bỏ mọi capability (`cap_drop: ALL`) và chặn nâng quyền (`no-new-privileges`). Kiểm tra bằng `docker compose exec backend id`, kết quả là `uid=1000(appuser)`.
 - Trong Docker, front-end chờ back-end trả lời tối đa 10 giây (`API_TIMEOUT: 10` trong `compose.yaml`), thay vì 5 giây như khi chạy trực tiếp.
+- `compose.yaml` đặt `TZ: Asia/Ho_Chi_Minh` cho front-end để giờ ở đầu mỗi dòng log `LOG_API` là giờ Việt Nam. Không đặt thì container dùng giờ UTC, chậm 7 tiếng so với đồng hồ máy. `TZ` chỉ ảnh hưởng giờ trong log: chương trình không dùng giờ hiện tại để tính hay kiểm tra dữ liệu, nên back-end và MySQL không cần biến này.
 - Database trong Docker là database riêng, nằm trong volume `mysql_data`, không dùng chung với `qlsv` của Laragon nên phpMyAdmin của Laragon không thấy nó. Lần đầu chạy, MySQL tạo database `qlsv` rỗng, rồi back-end tạo bảng và nạp dữ liệu mẫu. Xem dữ liệu bằng `docker compose exec mysql mysql -uroot -p qlsv`.
 - Muốn chạy hay khởi động lại một service thì vẫn dùng `docker compose`, ví dụ `docker compose up -d backend` hoặc `docker compose restart frontend`. Compose tự bật các service theo thứ tự mysql, backend, frontend, và backend chỉ khởi động khi MySQL đã nhận kết nối. Đừng dùng `docker run`, vì lệnh đó không đọc `compose.yaml` hay `.env` nên các container không nhận được cấu hình và không gọi được nhau.
 
@@ -290,7 +292,7 @@ Muốn đổi cấu hình thì sao chép `.env.example` ở thư mục gốc th�
 | `SECRET_KEY` | *(rỗng)* | Rỗng thì front-end sinh khóa mới mỗi lần container khởi động, nên trang đang mở sẽ báo "Phiên làm việc hết hạn" sau mỗi lần restart. Nên đặt cố định |
 | `API_TOKEN` | *(rỗng)* | Compose truyền cùng giá trị cho back-end và front-end. Rỗng thì back-end không kiểm tra API key |
 | `SEED_DATA` | `yes` | Database rỗng thì nạp dữ liệu mẫu |
-| `LOG_API` | `no` | `yes` thì front-end in một dòng log cho mỗi lần gọi back-end, xem bằng `docker compose logs -f frontend` (giống [khi chạy trực tiếp](#bước-4-chạy-chương-trình)) |
+| `LOG_API` | `no` | `yes` thì front-end in một dòng log cho mỗi lần gọi back-end, xem bằng `docker compose logs -f frontend` (giống [khi chạy trực tiếp](#bước-4-chạy-chương-trình)). Docker lưu log của container trên đĩa cho tới khi container bị xóa, nên xem xong thì đặt lại `no` |
 
 Sửa `.env` xong thì chạy `docker compose up -d` để compose tạo lại các container bị ảnh hưởng. `docker compose restart` dùng lại container cũ nên vẫn giữ giá trị cũ.
 
