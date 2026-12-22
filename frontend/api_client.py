@@ -25,7 +25,7 @@ def _request(method, path, **kwargs):
     url = f"{BACKEND_URL}{path}"
     try:
         response = _session.request(method, url, timeout=API_TIMEOUT, **kwargs)
-    except (requests.ConnectionError, requests.Timeout):
+    except requests.RequestException:  # không kết nối được, hết thời gian chờ, BACKEND_URL sai...
         raise ApiError(503, f"Không kết nối được back-end tại {BACKEND_URL}. Hãy chạy backend/app.py.")
     try:
         body = response.json()

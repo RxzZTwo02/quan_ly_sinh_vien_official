@@ -191,7 +191,9 @@ def index():
         all_subjects, all_grades = [], []
         stats = {"total": 0, "subject_count": 0, "grade_count": 0, "tuition_balance": 0,
                  "chart_data": EMPTY_CHART}
-        errors.append({"text": exc.message, "field": None})
+        # Lưu / xóa vừa thất bại vì cùng lỗi (vd back-end tắt) thì thông báo đó đã có: không hiện 2 lần.
+        if not any(error["text"] == exc.message for error in errors):
+            errors.append({"text": exc.message, "field": None})
         status = 503 if exc.status == 503 else 502
     return render_template("index.html", students=students, all_students=all_students, keyword=keyword,
         subject_keyword=subject_keyword, grade_keyword=grade_keyword, tuition_keyword=tuition_keyword,
