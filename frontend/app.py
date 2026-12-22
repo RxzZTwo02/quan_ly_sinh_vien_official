@@ -30,6 +30,8 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.json.ensure_ascii = False  # /health hiện tiếng Việt có dấu, không phải \u00f4...
+app.json.mimetype = "application/json; charset=utf-8"
 
 EMPTY_CHART = {"gradeLabels": [], "gradeValues": [], "classLabels": [], "classValues": [],
                "tuitionDue": 0, "tuitionPaid": 0, "tuitionBalance": 0}
