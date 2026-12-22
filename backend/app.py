@@ -75,7 +75,12 @@ def payload():
 
 def text(data, key, default=""):
     value = data.get(key, default)
-    return "" if value is None else str(value).strip()
+    value = "" if value is None else str(value).strip()
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:  # vd "\ud800" trong JSON: MySQL không lưu được, trước đây gây lỗi 500
+        raise ApiError("Dữ liệu chứa ký tự không hợp lệ.", field=key)
+    return value
 
 
 def keyword_filter(*columns):
@@ -139,9 +144,22 @@ def handle_api_error(exc):
     return jsonify(error=exc.message), exc.status
 
 
+# Câu tiếng Việt thay cho mô tả mặc định tiếng Anh của Werkzeug ("The requested URL was not found...").
+HTTP_ERROR_MESSAGES = {
+    400: "Yêu cầu không hợp lệ.",
+    404: "Không tìm thấy đường dẫn API.",
+    405: "Phương thức này không được hỗ trợ cho đường dẫn API.",
+    500: "Máy chủ gặp lỗi. Hãy thử lại sau.",
+}
+
+
 @app.errorhandler(HTTPException)
 def handle_http_error(exc):
-    return jsonify(error=exc.description), exc.code
+    """Mọi lỗi HTTP, kể cả lỗi không lường trước (Flask chuyển thành 500 và vẫn ghi traceback vào log)."""
+    message = exc.description
+    if not message or message == type(exc).description:
+        message = HTTP_ERROR_MESSAGES.get(exc.code, "Đã có lỗi xảy ra.")
+    return jsonify(error=message), exc.code
 
 
 @app.errorhandler(pymysql.err.OperationalError)
