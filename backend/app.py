@@ -99,29 +99,29 @@ def keyword_filter(*columns):
             (like,) * len(columns))
 
 
-def check_text(errors, label, value, limit):
-    """Kiểm tra một ô chữ bắt buộc; ghi lỗi (nêu rõ ô nào, sai thế nào) vào `errors`.
-    Trả về True khi ô hợp lệ về độ dài, để bước kiểm tra định dạng sau đó chỉ chạy khi cần."""
+# Mọi lỗi dữ liệu nhập đều kèm `field` (tên ô): giao diện hiện lỗi thành bong bóng ngay tại ô đó.
+# Kiểm tra lần lượt từng ô theo thứ tự trên form, báo lỗi đầu tiên.
+
+def check_text(key, label, value, limit):
+    """Ô chữ bắt buộc: trống hoặc dài quá `limit` ký tự thì báo lỗi tại ô `key`."""
     if not value:
-        errors.append(f"{label} không được để trống")
-        return False
+        raise ApiError(f"{label} không được để trống.", field=key)
     if len(value) > limit:
-        errors.append(f"{label} tối đa {limit} ký tự (đang có {len(value)})")
-        return False
-    return True
+        raise ApiError(f"{label} tối đa {limit} ký tự (đang có {len(value)}).", field=key)
 
 
-def raise_if_invalid(errors, what):
-    """Có lỗi thì báo một câu liệt kê từng ô sai, ví dụ:
-    "Thông tin sinh viên chưa hợp lệ: Họ tên không được để trống; Lớp tối đa 50 ký tự (đang có 51)." """
-    if errors:
-        raise ApiError(f"Thông tin {what} chưa hợp lệ: " + "; ".join(errors) + ".")
+def chosen_id(data, key, label):
+    """Ô chọn (sinh viên, môn học): phải là id số nguyên."""
+    try:
+        return int(text(data, key))
+    except ValueError:
+        raise ApiError(f"Cần chọn {label}.", field=key)
 
 
-def duplicate_error(exc, duplicate_message, other_message):
+def duplicate_error(exc, duplicate_message, other_message, field=None):
     """IntegrityError khi thêm / sửa: trùng khóa UNIQUE thì 409 với câu báo trùng; lỗi khác thì 400."""
     if exc.args and exc.args[0] == ER_DUP_ENTRY:
-        return ApiError(duplicate_message, 409)
+        return ApiError(duplicate_message, 409, field=field)
     return ApiError(other_message)
 
 
@@ -204,16 +204,17 @@ def validate_student(data):
     full_name = unicodedata.normalize("NFC", text(data, "full_name"))
     class_name = unicodedata.normalize("NFC", text(data, "class_name"))
     email = text(data, "email")
-    errors = []
-    if check_text(errors, "Họ tên", full_name, 100) and not NAME_RE.fullmatch(full_name):
-        errors.append("Họ tên phải bắt đầu bằng chữ cái và chỉ gồm chữ cái, khoảng trắng, dấu ' . - "
-                      "(ví dụ Nguyễn Văn An)")
-    if check_text(errors, "Lớp", class_name, 50) and not CLASS_RE.fullmatch(class_name):
-        errors.append("Lớp phải bắt đầu bằng chữ hoặc số và chỉ gồm chữ, số, khoảng trắng, dấu - _ . "
-                      "(ví dụ CNTT1)")
-    if check_text(errors, "Email", email, 120) and not EMAIL_RE.fullmatch(email):
-        errors.append("Email không đúng định dạng (ví dụ an@example.com)")
-    raise_if_invalid(errors, "sinh viên")
+    check_text("full_name", "Họ tên", full_name, 100)
+    if not NAME_RE.fullmatch(full_name):
+        raise ApiError("Họ tên phải bắt đầu bằng chữ cái và chỉ gồm chữ cái, khoảng trắng, dấu ' . - "
+                       "(ví dụ Nguyễn Văn An).", field="full_name")
+    check_text("class_name", "Lớp", class_name, 50)
+    if not CLASS_RE.fullmatch(class_name):
+        raise ApiError("Lớp phải bắt đầu bằng chữ hoặc số và chỉ gồm chữ, số, khoảng trắng, dấu - _ . "
+                       "(ví dụ CNTT1).", field="class_name")
+    check_text("email", "Email", email, 120)
+    if not EMAIL_RE.fullmatch(email):
+        raise ApiError("Email không đúng định dạng (ví dụ an@example.com).", field="email")
     return full_name, class_name, email
 
 
@@ -278,17 +279,16 @@ def delete_student(student_id):
 def validate_subject(data):
     code = text(data, "subject_code").upper()
     name = text(data, "subject_name")
-    errors = []
-    if check_text(errors, "Mã môn", code, 20) and not CODE_RE.fullmatch(code):
-        errors.append("Mã môn chỉ gồm chữ cái không dấu và chữ số (ví dụ INT1001)")
-    check_text(errors, "Tên môn", name, 120)
+    check_text("subject_code", "Mã môn", code, 20)
+    if not CODE_RE.fullmatch(code):
+        raise ApiError("Mã môn chỉ gồm chữ cái không dấu và chữ số (ví dụ INT1001).", field="subject_code")
+    check_text("subject_name", "Tên môn", name, 120)
     try:
         credits = int(text(data, "credits", "3"))
     except ValueError:
         credits = 0
     if not 1 <= credits <= 10:
-        errors.append("Số tín chỉ phải là số nguyên từ 1 đến 10")
-    raise_if_invalid(errors, "môn học")
+        raise ApiError("Số tín chỉ phải là số nguyên từ 1 đến 10.", field="credits")
     return code, name, credits
 
 
@@ -318,7 +318,8 @@ def create_subject():
             cur.execute("INSERT INTO subjects(subject_code,subject_name,credits) VALUES(%s,%s,%s)", values)
             new_id = cur.lastrowid
     except pymysql.err.IntegrityError as exc:
-        raise duplicate_error(exc, f"Mã môn học {values[0]} đã tồn tại.", "Dữ liệu môn học không hợp lệ.")
+        raise duplicate_error(exc, f"Mã môn học {values[0]} đã tồn tại.", "Dữ liệu môn học không hợp lệ.",
+                              field="subject_code")
     return ok("Đã thêm môn học.", 201, id=new_id)
 
 
@@ -331,7 +332,8 @@ def update_subject(subject_id):
                 "UPDATE subjects SET subject_code=%s,subject_name=%s,credits=%s WHERE id=%s",
                 (*values, subject_id))
     except pymysql.err.IntegrityError as exc:
-        raise duplicate_error(exc, f"Mã môn học {values[0]} đã tồn tại.", "Dữ liệu môn học không hợp lệ.")
+        raise duplicate_error(exc, f"Mã môn học {values[0]} đã tồn tại.", "Dữ liệu môn học không hợp lệ.",
+                              field="subject_code")
     if not affected:
         raise ApiError("Không tìm thấy môn học.", 404)
     return ok("Đã cập nhật môn học.")
@@ -358,33 +360,37 @@ GRADE_SELECT = f"""SELECT g.*, s.student_code, s.full_name, sub.subject_code, su
     JOIN subjects sub ON sub.id=g.subject_id"""
 
 
+def score(data, key, label):
+    """Đọc một ô điểm: số từ 0 đến 10. Sai thì báo lỗi gắn với đúng ô đó (như money() của học phí)."""
+    try:
+        value = float(text(data, key))
+    except ValueError:
+        value = -1  # không phải số: báo cùng câu với điểm ngoài khoảng
+    if not 0 <= value <= 10:  # nan / inf cũng không thỏa
+        raise ApiError(f"{label} phải là số từ 0 đến 10.", field=key)
+    # Bước 0,1 như ô nhập (step="0.1"): bản ghi lưu qua API vẫn sửa được trên giao diện, và điểm tổng kết
+    # đúng 2 chữ số nên ROUND không lệch (7.95 / 8 / 8 = 7,995 sẽ bị làm tròn thành 7.99 vì cột DOUBLE).
+    if round(value, 1) != value:
+        raise ApiError(f"{label} chỉ được có tối đa 1 chữ số thập phân.", field=key)
+    return value
+
+
 def validate_grade(data):
+    student_id = chosen_id(data, "student_id", "sinh viên")
+    subject_id = chosen_id(data, "subject_id", "môn học")
     semester = text(data, "semester")
     if semester not in SEMESTERS:
         raise ApiError(SEMESTER_ERROR, field="semester")
-    try:
-        student_id = int(text(data, "student_id"))
-        subject_id = int(text(data, "subject_id"))
-        attendance = float(text(data, "attendance"))
-        midterm = float(text(data, "midterm"))
-        final = float(text(data, "final"))
-        if not all(0 <= x <= 10 for x in (attendance, midterm, final)):
-            raise ValueError()
-    except ValueError:
-        raise ApiError("Điểm phải nằm trong khoảng 0–10 và cần chọn sinh viên, môn học, học kỳ.")
-    # Bước 0,1 như ô nhập (step="0.1"): bản ghi lưu qua API vẫn sửa được trên giao diện, và điểm tổng kết
-    # đúng 2 chữ số nên ROUND không lệch (7.95 / 8 / 8 = 7,995 sẽ bị làm tròn thành 7.99 vì cột DOUBLE).
-    for key, label, value in (("attendance", "Chuyên cần", attendance), ("midterm", "Giữa kỳ", midterm),
-                              ("final", "Cuối kỳ", final)):
-        if round(value, 1) != value:
-            raise ApiError(f"{label} chỉ được có tối đa 1 chữ số thập phân.", field=key)
-    return student_id, subject_id, semester, attendance, midterm, final
+    return (student_id, subject_id, semester, score(data, "attendance", "Chuyên cần"),
+            score(data, "midterm", "Giữa kỳ"), score(data, "final", "Cuối kỳ"))
 
 
 def grade_integrity_error(exc):
     code = exc.args[0] if exc.args else None
-    if code == ER_NO_REFERENCED_ROW:
-        return ApiError("Sinh viên hoặc môn học không tồn tại.")
+    if code == ER_NO_REFERENCED_ROW:  # sinh viên / môn học vừa bị xóa (ở tab khác): câu lỗi MySQL nêu tên khóa
+        if "fk_grades_subject" in str(exc):
+            return ApiError("Môn học không tồn tại.", field="subject_id")
+        return ApiError("Sinh viên không tồn tại.", field="student_id")
     if code == ER_DUP_ENTRY:  # trùng (sinh viên, môn học, học kỳ): khóa uq_grades
         return ApiError("Một sinh viên không thể có nhiều bảng điểm ở cùng một học kỳ.", 409, field="semester")
     return ApiError("Dữ liệu điểm không hợp lệ.")
@@ -471,10 +477,7 @@ def money(data, key, label, default=""):
 
 def validate_tuition(data):
     """Kiểm tra lần lượt từng ô; lỗi đầu tiên được báo kèm tên ô (`field`) để giao diện chỉ ra ô đó."""
-    try:
-        student_id = int(text(data, "student_id"))
-    except ValueError:
-        raise ApiError("Cần chọn sinh viên.", field="student_id")
+    student_id = chosen_id(data, "student_id", "sinh viên")
     semester = text(data, "semester")
     if semester not in SEMESTERS:
         raise ApiError(SEMESTER_ERROR, field="semester")
@@ -498,7 +501,7 @@ def validate_tuition(data):
 def tuition_integrity_error(exc):
     if exc.args and exc.args[0] == ER_DUP_ENTRY:  # trùng (sinh viên, học kỳ): khóa uq_tuition
         return ApiError("Một sinh viên không thể đóng nhiều học phí trong cùng một học kỳ.", 409, field="semester")
-    return ApiError("Sinh viên không tồn tại.")
+    return ApiError("Sinh viên không tồn tại.", field="student_id")
 
 
 @app.get("/api/tuition")
