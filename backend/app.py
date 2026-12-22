@@ -182,7 +182,9 @@ def health():
             cur.execute("SELECT 1")
         return jsonify(status="ok", database="ok"), 200
     except pymysql.err.MySQLError as exc:
-        return jsonify(status="degraded", database="error", detail=str(exc)), 503
+        # "error" như mọi lỗi khác của API: front-end (/health) đọc khóa này để báo lý do.
+        return jsonify(status="degraded", database="error", error="Không kết nối được cơ sở dữ liệu MySQL.",
+                       detail=str(exc)), 503
 
 
 # ---------------------------------------------------------------- sinh viên
