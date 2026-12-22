@@ -218,6 +218,14 @@ Front-end: http://127.0.0.1:5000  (back-end: http://127.0.0.1:5001)
 ```
 Mở trình duyệt tại **http://127.0.0.1:5000**.
 
+Front-end lấy dữ liệu từ back-end ngay trên máy chủ, rồi gửi cho trình duyệt trang HTML đã điền sẵn dữ liệu. Vì vậy tab Network (F12) của trình duyệt chỉ thấy trang HTML, không thấy JSON. Muốn xem front-end gọi back-end những gì, sao chép `frontend\.env.example` thành `frontend\.env` (nếu chưa có), đặt `LOG_API=yes` rồi chạy lại front-end. Mỗi lời gọi in một dòng:
+```
+19:28:53  GET /api/students {'q': 'Nguyễn'} → 200, 1 bản ghi (9 ms)
+19:28:53  GET /api/stats → 200 (31 ms)
+19:28:53  POST /api/students {'student_code': 'SV001', 'full_name': 'Thử Trùng Mã', ...} → 409, Mã sinh viên SV001 đã tồn tại. (27 ms)
+19:29:04  GET /api/students → lỗi kết nối (ConnectionError) (2038 ms)
+```
+
 Nhấn **Ctrl+C** trong từng terminal để dừng chương trình. App không tự nạp lại khi sửa mã nguồn (`.py`, `templates/index.html`), nên sửa xong phải dừng rồi chạy lại app đó.
 
 ### Bước 5: Kiểm tra
@@ -282,6 +290,7 @@ Muốn đổi cấu hình thì sao chép `.env.example` ở thư mục gốc th�
 | `SECRET_KEY` | *(rỗng)* | Rỗng thì front-end sinh khóa mới mỗi lần container khởi động, nên trang đang mở sẽ báo "Phiên làm việc hết hạn" sau mỗi lần restart. Nên đặt cố định |
 | `API_TOKEN` | *(rỗng)* | Compose truyền cùng giá trị cho back-end và front-end. Rỗng thì back-end không kiểm tra API key |
 | `SEED_DATA` | `yes` | Database rỗng thì nạp dữ liệu mẫu |
+| `LOG_API` | `no` | `yes` thì front-end in một dòng log cho mỗi lần gọi back-end, xem bằng `docker compose logs -f frontend` (giống [khi chạy trực tiếp](#bước-4-chạy-chương-trình)) |
 
 Sửa `.env` xong thì chạy `docker compose up -d` để compose tạo lại các container bị ảnh hưởng. `docker compose restart` dùng lại container cũ nên vẫn giữ giá trị cũ.
 

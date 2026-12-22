@@ -56,6 +56,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       API_TOKEN: ${API_TOKEN:-}
       API_TIMEOUT: 10
+      LOG_API: ${LOG_API:-no}
+      TZ: Asia/Ho_Chi_Minh  # giờ trong log LOG_API theo giờ Việt Nam (mặc định container dùng UTC)
     ports:
       - "127.0.0.1:5000:5000"
     depends_on:
