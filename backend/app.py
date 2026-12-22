@@ -362,6 +362,12 @@ def validate_grade(data):
             raise ValueError()
     except ValueError:
         raise ApiError("Điểm phải nằm trong khoảng 0–10 và cần chọn sinh viên, môn học, học kỳ.")
+    # Bước 0,1 như ô nhập (step="0.1"): bản ghi lưu qua API vẫn sửa được trên giao diện, và điểm tổng kết
+    # đúng 2 chữ số nên ROUND không lệch (7.95 / 8 / 8 = 7,995 sẽ bị làm tròn thành 7.99 vì cột DOUBLE).
+    for key, label, value in (("attendance", "Chuyên cần", attendance), ("midterm", "Giữa kỳ", midterm),
+                              ("final", "Cuối kỳ", final)):
+        if round(value, 1) != value:
+            raise ApiError(f"{label} chỉ được có tối đa 1 chữ số thập phân.", field=key)
     return student_id, subject_id, semester, attendance, midterm, final
 
 
@@ -448,6 +454,8 @@ def money(data, key, label, default=""):
         raise ApiError(f"{label} phải là một số.", field=key)
     if not 0 <= value < 1e13:
         raise ApiError(f"{label} phải từ 0 đến dưới 10.000 tỷ đồng.", field=key)
+    if value % 1000:  # bước 1.000 đ như ô nhập (step="1000")
+        raise ApiError(f"{label} phải là bội số của 1.000.", field=key)
     return value
 
 

@@ -55,9 +55,9 @@ Trình duyệt báo lỗi ngay trên ô nhập bằng bong bóng tiếng Việt 
 | Email | Tối đa 120 ký tự, dạng `tên@miền.đuôi`, không khoảng trắng | `an@example.com` | `@`, `a@`, `a@b`, `qa mail @ x y` |
 | Tên môn | Tối đa 120 ký tự, không giới hạn ký tự | `Lập trình C++` | *(để trống)* |
 | Số tín chỉ | Số nguyên từ 1 đến 10 | `3` | `0`, `11`, `2.5` |
-| Chuyên cần, Giữa kỳ, Cuối kỳ | Số từ 0 đến 10 | `8.5` | `-1`, `11` |
+| Chuyên cần, Giữa kỳ, Cuối kỳ | Số từ 0 đến 10, tối đa 1 chữ số thập phân | `8.5` | `-1`, `11`, `8.25` |
 | Học kỳ | Chọn trong danh sách `HK1` / `HK2` của năm 2024 đến 2026 | `HK1-2026`, `HK2-2024` | `HK3-2026`, `HK1-2023`, *(để trống)* |
-| Học phí phải đóng, Đã đóng | Số từ 0, bước 1.000 đ; phải đóng ≥ đã đóng | `8000000` / `5000000` | phải đóng `1000000`, đã đóng `2000000` |
+| Học phí phải đóng, Đã đóng | Số từ 0, bước 1.000 đ; phải đóng ≥ đã đóng | `8000000` / `5000000` | `1500`; phải đóng `1000000`, đã đóng `2000000` |
 | Ngày đóng học phí | Bắt buộc, ngày có thật | `2026-02-28` | *(để trống)*, `2026-02-30` |
 
 Bản ghi lưu từ trước khi có các quy tắc này vẫn hiển thị bình thường, nhưng muốn sửa thì phải chỉnh các ô cho đúng quy tắc mới lưu được.
