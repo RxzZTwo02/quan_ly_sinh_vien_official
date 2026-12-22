@@ -706,7 +706,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="4">Chưa có sinh viên phù hợp.</td>
+              <td colspan="4">{{ "Không có sinh viên phù hợp." if keyword else "Chưa có sinh viên. Hãy thêm sinh viên trước khi nhập điểm, học phí." }}</td>
               <td class="col-actions"></td>
             </tr>
             {% endfor %}
