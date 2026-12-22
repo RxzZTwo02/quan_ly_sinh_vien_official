@@ -233,6 +233,13 @@
       background: white;
     }
 
+    /* Ô chỉ để xem (Mã sinh viên do hệ thống cấp) */
+    input:disabled {
+      background: #f1f5f9;
+      color: #475569;
+      cursor: not-allowed;
+    }
+
     form .form-actions {
       display: flex;
       flex-wrap: wrap;
@@ -630,10 +637,9 @@
         <input type="hidden" name="id" value="{{ editing['id'] if editing else '' }}">
         <div class="grid">
           <div>
-            <label for="student_code">Mã sinh viên</label>
-            <input id="student_code" name="student_code" maxlength="20" placeholder="Ví dụ: SV001" required
-                   pattern="\s*[A-Za-z0-9]+\s*" title="Chỉ gồm chữ cái không dấu và chữ số, ví dụ SV001"
-                   value="{{ editing['student_code'] if editing else '' }}">
+            <label for="student_code">Mã sinh viên (tự động)</label>
+            {#- Không có name: không gửi đi, và script (fieldsOf) không coi là ô nhập liệu. Mã do back-end cấp. #}
+            <input id="student_code" disabled value="{{ editing['student_code'] if editing else next_code }}">
           </div>
           <div>
             <label for="full_name">Họ và tên</label>
@@ -1389,7 +1395,7 @@
         const section = document.getElementById(target);
         if (!section) return;
         section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        section.querySelector('form input:not([type="hidden"]), form select')?.focus({ preventScroll: true });
+        section.querySelector('form input:not([type="hidden"]):enabled, form select')?.focus({ preventScroll: true });
       }
 
       /* Đường dẫn (không gồm #neo) của nội dung đang hiển thị; cập nhật mỗi khi đổi địa chỉ. */
@@ -1424,7 +1430,7 @@
         setUrl(finalUrl, false);
         // Lưu xong: đặt con trỏ vào ô đầu của form vừa dùng để nhập tiếp bản ghi khác.
         document.querySelector(`main form[action="${CSS.escape(action)}"]`)
-          ?.querySelector('input:not([type="hidden"]), select')
+          ?.querySelector('input:not([type="hidden"]):enabled, select')
           ?.focus({ preventScroll: true });
         return finalUrl;
       }
