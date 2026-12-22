@@ -579,6 +579,23 @@
   <input type="hidden" name="{{ name }}" value="{{ value }}">
   {%- endfor %}
   {%- endmacro %}
+  {#- Dữ liệu vừa nhập của form lưu bị back-end từ chối (call_and_redirect trong app.py), theo mục;
+      {} nếu không có. Các ô của form đó lấy giá trị từ đây thay cho giá trị mặc định / bản ghi đang sửa. #}
+  {%- set d_students = drafts.get('students', {}) %}
+  {%- set d_subjects = drafts.get('subjects', {}) %}
+  {%- set d_grades = drafts.get('grades', {}) %}
+  {%- set d_tuition = drafts.get('tuition', {}) %}
+  {#- Nút Làm mới (chỉ khi thêm mới). Có JavaScript thì script tự làm trống form. Khi tắt JavaScript,
+      nút reset đưa form về giá trị lúc mở trang; nếu form đang hiện bản nháp thì đó chính là bản nháp,
+      nên thay bằng link tải lại mục này với form trống. Link có thêm "?" hoặc "&" rỗng để khác địa
+      chỉ hiện tại: hai địa chỉ chỉ khác (hoặc trùng) phần #neo thì trình duyệt chỉ cuộn, không tải lại. #}
+  {%- macro reset_button(section, draft) %}
+  {%- if draft %}
+<a class="button outline" href="{{ url_for('index', **searches) }}{{ '&' if searches else '?' }}#{{ section }}" data-ajax="{{ section }}">Làm mới</a>
+  {%- else %}
+<button type="reset" class="outline">Làm mới</button>
+  {%- endif %}
+  {%- endmacro %}
   <main class="container">
     <!-- Đầu trang -->
     <header class="header">
@@ -671,26 +688,26 @@
             <input id="full_name" name="full_name" maxlength="100" placeholder="Ví dụ: Nguyễn Văn An" required
                    pattern="\s*\p{L}[\p{L}\p{M} '.\-]*\s*"
                    title="Bắt đầu bằng chữ cái; chỉ gồm chữ cái, khoảng trắng và các dấu ' . -"
-                   value="{{ editing['full_name'] if editing else '' }}">
+                   value="{{ d_students.get('full_name', editing['full_name'] if editing else '') }}">
           </div>
           <div>
             <label for="class_name">Lớp</label>
             <input id="class_name" name="class_name" maxlength="50" placeholder="Ví dụ: NTT01" required
                    pattern="\s*[\p{L}\p{N}][\p{L}\p{M}\p{N}_ .\-]*\s*"
                    title="Bắt đầu bằng chữ hoặc số; chỉ gồm chữ, số, khoảng trắng và các dấu - _ ."
-                   value="{{ editing['class_name'] if editing else '' }}">
+                   value="{{ d_students.get('class_name', editing['class_name'] if editing else '') }}">
           </div>
           <div>
             <label for="email">Email</label>
             <input id="email" name="email" type="email" maxlength="120" placeholder="Ví dụ: an@example.com" required
                    pattern="\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*" title="Email dạng ten@mien.com, ví dụ an@example.com"
-                   value="{{ editing['email'] if editing else '' }}">
+                   value="{{ d_students.get('email', editing['email'] if editing else '') }}">
           </div>
         </div>
         <div class="form-actions">
           <button type="submit">{{ "Lưu thay đổi" if editing else "Thêm sinh viên" }}</button>
           {% if editing %}<a class="button secondary" href="{{ url_for('index', _anchor='students', **searches) }}" data-ajax="students">Hủy</a>{% endif %}
-          {% if not editing %}<button type="reset" class="outline">Làm mới</button>{% endif %}
+          {% if not editing %}{{ reset_button('students', d_students) }}{% endif %}
           <span class="row-actions">
             <button type="button" class="edit-action" data-row-action="edit" disabled>Sửa</button>
             <button type="button" class="danger" data-row-action="delete" disabled>Xóa</button>
@@ -763,23 +780,23 @@
             <label>Mã môn</label>
             <input name="subject_code" required maxlength="20" placeholder="Ví dụ: VCS101"
                    pattern="\s*[A-Za-z0-9]+\s*" title="Chỉ gồm chữ cái không dấu và chữ số, ví dụ INT1001"
-                   value="{{ editing_subject.subject_code if editing_subject else '' }}">
+                   value="{{ d_subjects.get('subject_code', editing_subject.subject_code if editing_subject else '') }}">
           </div>
           <div>
             <label>Tên môn học</label>
             <input name="subject_name" required maxlength="120" placeholder="Ví dụ: Cơ sở dữ liệu"
-                   value="{{ editing_subject.subject_name if editing_subject else '' }}">
+                   value="{{ d_subjects.get('subject_name', editing_subject.subject_name if editing_subject else '') }}">
           </div>
           <div>
             <label>Số tín chỉ</label>
             <input type="number" name="credits" min="1" max="10" required
-                   value="{{ editing_subject.credits if editing_subject else 0 }}">
+                   value="{{ d_subjects.get('credits', editing_subject.credits if editing_subject else 0) }}">
           </div>
         </div>
         <div class="form-actions">
           <button type="submit">{{ "Lưu thay đổi" if editing_subject else "Thêm môn học" }}</button>
           {% if editing_subject %}<a class="button secondary" href="{{ url_for('index', _anchor='subjects', **searches) }}" data-ajax="subjects">Hủy</a>{% endif %}
-          {% if not editing_subject %}<button type="reset" class="outline">Làm mới</button>{% endif %}
+          {% if not editing_subject %}{{ reset_button('subjects', d_subjects) }}{% endif %}
           <span class="row-actions">
             <button type="button" class="edit-action" data-row-action="edit" disabled>Sửa</button>
             <button type="button" class="danger" data-row-action="delete" disabled>Xóa</button>
@@ -855,7 +872,7 @@
             <select name="student_id" required>
               <option value="">Chọn sinh viên</option>
               {% for s in all_students %}
-              <option value="{{ s.id }}"{% if editing_grade and editing_grade.student_id == s.id %} selected{% endif %}>{{ s.student_code }} — {{ s.full_name }}</option>
+              <option value="{{ s.id }}"{% if d_grades.get('student_id', editing_grade.student_id if editing_grade else '') | string == s.id | string %} selected{% endif %}>{{ s.student_code }} — {{ s.full_name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -864,7 +881,7 @@
             <select name="subject_id" required>
               <option value="">Chọn môn học</option>
               {% for sub in all_subjects %}
-              <option value="{{ sub.id }}"{% if editing_grade and editing_grade.subject_id == sub.id %} selected{% endif %}>{{ sub.subject_code }} — {{ sub.subject_name }}</option>
+              <option value="{{ sub.id }}"{% if d_grades.get('subject_id', editing_grade.subject_id if editing_grade else '') | string == sub.id | string %} selected{% endif %}>{{ sub.subject_code }} — {{ sub.subject_name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -873,30 +890,30 @@
             <select name="semester" required>
               <option value="">Chọn học kỳ</option>
               {% for sem in semesters %}
-              <option value="{{ sem }}"{% if editing_grade and editing_grade.semester == sem %} selected{% endif %}>{{ sem }}</option>
+              <option value="{{ sem }}"{% if d_grades.get('semester', editing_grade.semester if editing_grade else '') | string == sem | string %} selected{% endif %}>{{ sem }}</option>
               {% endfor %}
             </select>
           </div>
           <div>
             <label>Chuyên cần (0–10)</label>
             <input type="number" name="attendance" min="0" max="10" step="0.1" required
-                   value="{{ editing_grade.attendance | plain_number if editing_grade else 0 }}">
+                   value="{{ d_grades.get('attendance', editing_grade.attendance | plain_number if editing_grade else 0) }}">
           </div>
           <div>
             <label>Giữa kỳ (0–10)</label>
             <input type="number" name="midterm" min="0" max="10" step="0.1" required
-                   value="{{ editing_grade.midterm | plain_number if editing_grade else 0 }}">
+                   value="{{ d_grades.get('midterm', editing_grade.midterm | plain_number if editing_grade else 0) }}">
           </div>
           <div>
             <label>Cuối kỳ (0–10)</label>
             <input type="number" name="final" min="0" max="10" step="0.1" required
-                   value="{{ editing_grade.final | plain_number if editing_grade else 0 }}">
+                   value="{{ d_grades.get('final', editing_grade.final | plain_number if editing_grade else 0) }}">
           </div>
         </div>
         <div class="form-actions">
           <button type="submit">{{ "Lưu thay đổi" if editing_grade else "Lưu điểm" }}</button>
           {% if editing_grade %}<a class="button secondary" href="{{ url_for('index', _anchor='grades', **searches) }}" data-ajax="grades">Hủy</a>{% endif %}
-          {% if not editing_grade %}<button type="reset" class="outline">Làm mới</button>{% endif %}
+          {% if not editing_grade %}{{ reset_button('grades', d_grades) }}{% endif %}
           <span class="row-actions">
             <button type="button" class="edit-action" data-row-action="edit" disabled>Sửa</button>
             <button type="button" class="danger" data-row-action="delete" disabled>Xóa</button>
@@ -981,7 +998,7 @@
             <select name="student_id" required>
               <option value="">Chọn sinh viên</option>
               {% for s in all_students %}
-              <option value="{{ s.id }}"{% if editing_tuition and editing_tuition.student_id == s.id %} selected{% endif %}>{{ s.student_code }} — {{ s.full_name }}</option>
+              <option value="{{ s.id }}"{% if d_tuition.get('student_id', editing_tuition.student_id if editing_tuition else '') | string == s.id | string %} selected{% endif %}>{{ s.student_code }} — {{ s.full_name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -990,35 +1007,35 @@
             <select name="semester" required>
               <option value="">Chọn học kỳ</option>
               {% for sem in semesters %}
-              <option value="{{ sem }}"{% if editing_tuition and editing_tuition.semester == sem %} selected{% endif %}>{{ sem }}</option>
+              <option value="{{ sem }}"{% if d_tuition.get('semester', editing_tuition.semester if editing_tuition else '') | string == sem | string %} selected{% endif %}>{{ sem }}</option>
               {% endfor %}
             </select>
           </div>
           <div>
             <label>Học phí phải đóng (VNĐ)</label>
             <input type="number" name="amount_due" min="0" step="1000" required
-                   value="{{ editing_tuition.amount_due | plain_number if editing_tuition else 0 }}">
+                   value="{{ d_tuition.get('amount_due', editing_tuition.amount_due | plain_number if editing_tuition else 0) }}">
           </div>
           <div>
             <label>Đã đóng (VNĐ)</label>
             <input type="number" name="amount_paid" min="0" step="1000" required
-                   value="{{ editing_tuition.amount_paid | plain_number if editing_tuition else 0 }}">
+                   value="{{ d_tuition.get('amount_paid', editing_tuition.amount_paid | plain_number if editing_tuition else 0) }}">
           </div>
           <div>
             <label>Ngày đóng học phí</label>
             <input type="date" name="due_date" required data-required-message="Phải nhập thời gian đã đóng học phí."
-                   value="{{ editing_tuition.due_date if editing_tuition else '' }}">
+                   value="{{ d_tuition.get('due_date', editing_tuition.due_date if editing_tuition else '') }}">
           </div>
           <div>
             <label>Ghi chú</label>
             <input name="note" maxlength="200" placeholder="Học phí học kỳ"
-                   value="{{ editing_tuition.note if editing_tuition else '' }}">
+                   value="{{ d_tuition.get('note', editing_tuition.note if editing_tuition else '') }}">
           </div>
         </div>
         <div class="form-actions">
           <button type="submit">{{ "Lưu thay đổi" if editing_tuition else "Lưu học phí" }}</button>
           {% if editing_tuition %}<a class="button secondary" href="{{ url_for('index', _anchor='tuition', **searches) }}" data-ajax="tuition">Hủy</a>{% endif %}
-          {% if not editing_tuition %}<button type="reset" class="outline">Làm mới</button>{% endif %}
+          {% if not editing_tuition %}{{ reset_button('tuition', d_tuition) }}{% endif %}
           <span class="row-actions">
             <button type="button" class="edit-action" data-row-action="edit" disabled>Sửa</button>
             <button type="button" class="danger" data-row-action="delete" disabled>Xóa</button>

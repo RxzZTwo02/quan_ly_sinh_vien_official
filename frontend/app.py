@@ -87,18 +87,33 @@ def without(searches, param):
 app.jinja_env.filters["without"] = without
 
 
-def call_and_redirect(section, func, *args):
+# Bản nháp nằm trong cookie session (trình duyệt giới hạn khoảng 4 KB). Form nhập bình thường chỉ vài
+# trăm ký tự (maxlength của các ô); dài hơn mức này (request tự soạn) thì không giữ bản nháp.
+DRAFT_MAX_CHARS = 600
+
+
+def call_and_redirect(section, func, *args, draft=None):
     """Gọi API rồi quay về mục `section` của trang chính (giữ nguyên tìm kiếm). Thông báo thành công /
     lỗi được lưu trong session (flash) và hiện một lần ở trang tiếp theo, không đặt lên URL: như vậy
     không ai tạo được link hiện thông báo giả (BUG-05), và F5 không hiện lại thông báo cũ.
     `#section` (students, subjects, grades, tuition): khi tắt JavaScript, trang tải lại dừng ở đúng
-    mục vừa thao tác thay vì về đầu trang; có JavaScript thì script bỏ qua phần này."""
+    mục vừa thao tác thay vì về đầu trang; có JavaScript thì script bỏ qua phần này.
+    draft: dữ liệu form vừa gửi (khi lưu). Back-end từ chối (trùng mã, trùng học kỳ...) thì dữ liệu này
+    được cất vào session để trang tiếp theo điền lại vào form, và chế độ sửa được giữ: khi tắt
+    JavaScript người dùng không phải nhập lại. Có JavaScript thì form trên màn hình vốn được giữ
+    nguyên (script không thay form khi có lỗi), bản nháp không được dùng tới."""
     searches = active_searches(request.form)
     try:
         result = func(*args)
     except ApiError as exc:
         # Lỗi gắn với một ô (vd trùng học kỳ): category "error:<tên ô>" để trang hiện lỗi ngay tại ô đó.
         flash(exc.message, f"error:{exc.field}" if exc.field else "error")
+        # 404: bản ghi đang sửa đã bị xóa ở nơi khác, không còn gì để sửa tiếp.
+        if draft is not None and exc.status != 404 and sum(map(len, draft.values())) <= DRAFT_MAX_CHARS:
+            session["draft"] = {"form": section, "data": draft}
+            record_id = request.form.get("id", "").strip()
+            if record_id:
+                searches[EDIT_PARAM_OF[section]] = record_id
     else:
         flash(result.get("message", "Thành công."), "success")
     return redirect(url_for("index", _anchor=section, **searches))
@@ -112,8 +127,8 @@ def save_record(collection, fields):
     if record_id:
         if not record_id.isdecimal():
             abort(400, description="Mã bản ghi không hợp lệ.")
-        return call_and_redirect(collection, api.put, f"/api/{collection}/{record_id}", data)
-    return call_and_redirect(collection, api.post, f"/api/{collection}", data)
+        return call_and_redirect(collection, api.put, f"/api/{collection}/{record_id}", data, draft=data)
+    return call_and_redirect(collection, api.post, f"/api/{collection}", data, draft=data)
 
 
 def plain_number(value):
@@ -143,6 +158,7 @@ EDIT_PARAMS = {
     "edit_grade": ("grades", "Không tìm thấy bản ghi điểm cần sửa."),
     "edit_tuition": ("tuition", "Không tìm thấy bản ghi học phí cần sửa."),
 }
+EDIT_PARAM_OF = {collection: param for param, (collection, _) in EDIT_PARAMS.items()}  # "grades" -> "edit_grade"
 
 
 def load_editing():
@@ -180,6 +196,9 @@ def index():
     # Lỗi: {"text", "field"}; field = tên ô bị sai (category "error:<tên ô>"), không có thì None.
     errors = [{"text": text, "field": kind.partition(":")[2] or None}
               for kind, text in flashed if kind != "success"]
+    # Dữ liệu của form vừa lưu bị lỗi (call_and_redirect), theo mục: {"grades": {"semester": ...}}.
+    draft = session.pop("draft", None)
+    drafts = {draft["form"]: draft["data"]} if draft else {}
     status = 200
     try:
         students = api.get("/api/students", {"q": keyword})
@@ -210,7 +229,7 @@ def index():
         total=stats["total"], subjects=subjects, grades=grades, tuition=tuition,
         subject_count=stats["subject_count"], grade_count=stats["grade_count"],
         tuition_balance=stats["tuition_balance"], chart_data=stats["chart_data"],
-        messages=messages, errors=errors), status
+        messages=messages, errors=errors, drafts=drafts), status
 
 
 @app.post("/save")
