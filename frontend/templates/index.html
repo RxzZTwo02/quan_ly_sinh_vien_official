@@ -1335,7 +1335,12 @@
         refreshAllValidity();  // form vừa được thay: đặt lại câu kiểm tra tiếng Việt
 
         if (anchorId) {
+          // Bù ngay lập tức: CSS `scroll-behavior: smooth` của <html> làm scrollBy cuộn mượt, khiến
+          // vùng đang thao tác bị đẩy đi rồi trượt về (giật) khi bảng phía trên thêm / bớt dòng.
+          const root = document.documentElement;
+          root.style.scrollBehavior = 'auto';
           window.scrollBy(0, document.getElementById(anchorId).getBoundingClientRect().top - before);
+          root.style.scrollBehavior = '';
         }
         return page.url;
       }
