@@ -1101,6 +1101,11 @@
       // ===================================================== Biểu đồ
       const readChartData = doc => JSON.parse(doc.getElementById('dashboard-data').textContent);
 
+      // Màu cố định theo xếp loại Giỏi → Khá → Trung bình → Cần cố gắng.
+      const GRADE_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#f87171'];
+
+      /* Chưa có điểm: vành khuyên vẽ một vòng xám "Chưa có dữ liệu" (giá trị 1 chỉ để vẽ được vòng),
+         không dùng màu của "Giỏi" và không hiện tooltip "Chưa có dữ liệu: 1". */
       const series = d => ({
         tuitionChart: {
           labels: ['Phải đóng', 'Đã đóng', 'Còn nợ'],
@@ -1108,7 +1113,9 @@
         },
         gradeChart: {
           labels: d.gradeLabels.length ? d.gradeLabels : ['Chưa có dữ liệu'],
-          values: d.gradeValues.length ? d.gradeValues : [1]
+          values: d.gradeValues.length ? d.gradeValues : [1],
+          colors: d.gradeLabels.length ? GRADE_COLORS : ['#e2e8f0'],
+          empty: !d.gradeLabels.length
         },
         classChart: {
           labels: d.classLabels.length ? d.classLabels : ['Chưa có dữ liệu'],
@@ -1173,9 +1180,9 @@
             labels: s.gradeChart.labels,
             datasets: [{
               data: s.gradeChart.values,
-              backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#f87171'],
+              backgroundColor: s.gradeChart.colors,
               borderWidth: 0,
-              hoverOffset: 5
+              hoverOffset: s.gradeChart.empty ? 0 : 5
             }]
           },
           options: {
@@ -1186,7 +1193,8 @@
               legend: {
                 position: 'bottom',
                 labels: { usePointStyle: true, boxWidth: 8, padding: 14 }
-              }
+              },
+              tooltip: { enabled: !s.gradeChart.empty }
             }
           }
         });
@@ -1220,8 +1228,14 @@
       function updateCharts(data) {
         const s = series(data);
         for (const [id, chart] of Object.entries(charts)) {
+          const dataset = chart.data.datasets[0];
           chart.data.labels = s[id].labels;
-          chart.data.datasets[0].data = s[id].values;
+          dataset.data = s[id].values;
+          if (s[id].colors) {  // vành khuyên: chuyển giữa trạng thái trống và có dữ liệu
+            dataset.backgroundColor = s[id].colors;
+            dataset.hoverOffset = s[id].empty ? 0 : 5;
+            chart.options.plugins.tooltip.enabled = !s[id].empty;
+          }
           chart.update();
         }
       }
