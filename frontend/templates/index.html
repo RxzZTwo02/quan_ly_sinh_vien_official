@@ -1374,9 +1374,13 @@
       /* Đường dẫn (không gồm #neo) của nội dung đang hiển thị; cập nhật mỗi khi đổi địa chỉ. */
       let shownPath = cleanUrl(location.href);
 
+      /* push: thêm mục mới vào lịch sử (nút Back quay lại được). Địa chỉ không đổi (vd bấm Tất cả
+         hai lần, tìm lại cùng từ khóa) thì chỉ thay mục hiện tại: nếu thêm mục trùng, bấm Back
+         sẽ không thấy trang đổi gì và phải bấm nhiều lần. */
       function setUrl(href, push) {
-        shownPath = cleanUrl(href);
-        history[push ? 'pushState' : 'replaceState'](null, '', shownPath);
+        const path = cleanUrl(href);
+        history[push && path !== shownPath ? 'pushState' : 'replaceState'](null, '', path);
+        shownPath = path;
       }
 
       /* Điều hướng GET (tìm kiếm, Sửa, Hủy, Tất cả): cập nhật địa chỉ để nút Back vẫn dùng được. */
