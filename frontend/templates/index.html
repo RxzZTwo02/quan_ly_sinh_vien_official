@@ -691,8 +691,8 @@
           <div>
             <label for="class_name">Lớp</label>
             <input id="class_name" name="class_name" maxlength="50" placeholder="Ví dụ: NTT01" required
-                   pattern="\s*[\p{L}\p{N}][\p{L}\p{M}\p{N}_ .\-]*\s*"
-                   title="Bắt đầu bằng chữ hoặc số; chỉ gồm chữ, số, khoảng trắng và các dấu - _ ."
+                   pattern="\s*[\p{L}\p{N}][\p{L}\p{M}\p{N}_.\-]*\s*"
+                   title="Bắt đầu bằng chữ hoặc số; chỉ gồm chữ, số và các dấu - _ ., không có khoảng trắng"
                    value="{{ d_students.get('class_name', editing['class_name'] if editing else '') }}">
           </div>
           <div>

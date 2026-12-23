@@ -37,8 +37,8 @@ STUDENT_CODE_RE = re.compile(r"SV[0-9]{3}")
 # Họ tên: bắt đầu bằng chữ cái (kể cả chữ có dấu), sau đó chỉ có chữ cái, khoảng trắng và ' . -
 # ([^\W\d_] = chữ cái Unicode). Không nhận chữ số, ký hiệu, xuống dòng / tab.
 NAME_RE = re.compile(r"[^\W\d_](?:[^\W\d_]|[ '.\-])*")
-# Lớp: bắt đầu bằng chữ hoặc số, sau đó chỉ có chữ, số, khoảng trắng và - _ . (ví dụ CNTT1, K65-CNTT).
-CLASS_RE = re.compile(r"[^\W_][\w .\-]*")
+# Lớp: bắt đầu bằng chữ hoặc số, sau đó chỉ có chữ, số và - _ . (ví dụ CNTT1, K65-CNTT); không có khoảng trắng.
+CLASS_RE = re.compile(r"[^\W_][\w.\-]*")
 # Email: <tên>@<miền>.<đuôi>, không có khoảng trắng và chỉ một dấu @ (ví dụ an@example.com).
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 # Học kỳ hợp lệ: HK1, HK2 của 3 năm học 2024–2026, mới nhất trước (HK2-2026 ... HK1-2024).
@@ -206,7 +206,7 @@ def validate_student(data):
                        "(ví dụ Nguyễn Văn An).", field="full_name")
     check_text("class_name", "Lớp", class_name, 50)
     if not CLASS_RE.fullmatch(class_name):
-        raise ApiError("Lớp phải bắt đầu bằng chữ hoặc số và chỉ gồm chữ, số, khoảng trắng, dấu - _ . "
+        raise ApiError("Lớp phải bắt đầu bằng chữ hoặc số và chỉ gồm chữ, số, dấu - _ ., không có khoảng trắng "
                        "(ví dụ CNTT1).", field="class_name")
     check_text("email", "Email", email, 120)
     if not EMAIL_RE.fullmatch(email):
