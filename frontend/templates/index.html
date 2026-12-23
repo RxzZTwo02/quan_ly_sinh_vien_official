@@ -697,8 +697,9 @@
           </div>
           <div>
             <label for="email">Email</label>
-            <input id="email" name="email" type="email" maxlength="120" placeholder="Ví dụ: an@example.com" required
-                   pattern="\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*" title="Email dạng ten@mien.com, ví dụ an@example.com"
+            <input id="email" name="email" type="email" maxlength="120" placeholder="Ví dụ: an.nv@gmail.com" required
+                   pattern="\s*[A-Za-z0-9]+(\.[A-Za-z0-9]+)*@([Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]|[A-Za-z0-9]+\.[Ee][Dd][Uu]\.[Vv][Nn])\s*"
+                   title="Dạng &lt;tên&gt;@gmail.com hoặc &lt;tên&gt;@&lt;mã trường&gt;.edu.vn; tên chỉ gồm chữ không dấu, số và dấu chấm, ví dụ an.nv@dlu.edu.vn"
                    value="{{ d_students.get('email', editing['email'] if editing else '') }}">
           </div>
         </div>

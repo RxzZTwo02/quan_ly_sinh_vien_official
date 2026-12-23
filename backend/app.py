@@ -39,8 +39,9 @@ STUDENT_CODE_RE = re.compile(r"SV[0-9]{3}")
 NAME_RE = re.compile(r"[^\W\d_](?:[^\W\d_]|[ '.\-])*")
 # Lớp: bắt đầu bằng chữ hoặc số, sau đó chỉ có chữ, số và - _ . (ví dụ CNTT1, K65-CNTT); không có khoảng trắng.
 CLASS_RE = re.compile(r"[^\W_][\w.\-]*")
-# Email: <tên>@<miền>.<đuôi>, không có khoảng trắng và chỉ một dấu @ (ví dụ an@example.com).
-EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+# Email (đã chuyển chữ thường): <tên>@gmail.com hoặc <tên>@<mã trường>.edu.vn, ví dụ an.nv@dlu.edu.vn.
+# Tên gồm chữ không dấu, số, dấu chấm (không ở đầu / cuối, không 2 dấu liền nhau).
+EMAIL_RE = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)*@(?:gmail\.com|[a-z0-9]+\.edu\.vn)")
 # Học kỳ hợp lệ: HK1, HK2 của 3 năm học 2024–2026, mới nhất trước (HK2-2026 ... HK1-2024).
 # Giữ giống hằng SEMESTERS trong frontend/app.py (danh sách của ô chọn học kỳ).
 SEMESTERS = [f"HK{term}-{year}" for year in (2026, 2025, 2024) for term in (2, 1)]
@@ -199,7 +200,7 @@ def validate_student(data):
     # NFC: chữ có dấu gõ theo kiểu tổ hợp (chữ + dấu rời) được gộp lại trước khi kiểm tra và lưu.
     full_name = unicodedata.normalize("NFC", text(data, "full_name"))
     class_name = unicodedata.normalize("NFC", text(data, "class_name"))
-    email = text(data, "email")
+    email = text(data, "email").lower()
     check_text("full_name", "Họ tên", full_name, 100)
     if not NAME_RE.fullmatch(full_name):
         raise ApiError("Họ tên phải bắt đầu bằng chữ cái và chỉ gồm chữ cái, khoảng trắng, dấu ' . - "
@@ -210,7 +211,8 @@ def validate_student(data):
                        "(ví dụ CNTT1).", field="class_name")
     check_text("email", "Email", email, 120)
     if not EMAIL_RE.fullmatch(email):
-        raise ApiError("Email không đúng định dạng (ví dụ an@example.com).", field="email")
+        raise ApiError("Email phải có dạng <tên>@gmail.com hoặc <tên>@<mã trường>.edu.vn; tên chỉ gồm chữ "
+                       "không dấu, số và dấu chấm (ví dụ an.nv@gmail.com, an.nv@dlu.edu.vn).", field="email")
     return student_code, full_name, class_name, email
 
 
