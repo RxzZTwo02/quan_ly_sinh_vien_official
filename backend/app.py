@@ -389,7 +389,7 @@ def grade_integrity_error(exc):
             return ApiError("Môn học không tồn tại.", field="subject_id")
         return ApiError("Sinh viên không tồn tại.", field="student_id")
     if code == ER_DUP_ENTRY:  # trùng (sinh viên, môn học, học kỳ): khóa uq_grades
-        return ApiError("Một sinh viên không thể có nhiều bảng điểm ở cùng một học kỳ.", 409, field="semester")
+        return ApiError("Sinh viên đã có điểm của môn học này ở học kỳ đã chọn.", 409, field="semester")
     return ApiError("Dữ liệu điểm không hợp lệ.")
 
 
