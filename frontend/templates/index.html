@@ -238,13 +238,6 @@
       background: white;
     }
 
-    /* Ô chỉ để xem (Mã sinh viên do hệ thống cấp) */
-    input:disabled {
-      background: #f1f5f9;
-      color: #475569;
-      cursor: not-allowed;
-    }
-
     form .form-actions {
       display: flex;
       flex-wrap: wrap;
@@ -679,9 +672,10 @@
         <input type="hidden" name="id" value="{{ editing['id'] if editing else '' }}">
         <div class="grid">
           <div>
-            <label for="student_code">Mã sinh viên (tự động)</label>
-            {#- Không có name: không gửi đi, và script (fieldsOf) không coi là ô nhập liệu. Mã do back-end cấp. #}
-            <input id="student_code" disabled value="{{ editing['student_code'] if editing else next_code }}">
+            <label for="student_code">Mã sinh viên</label>
+            <input id="student_code" name="student_code" maxlength="20" placeholder="Ví dụ: SV001" required
+                   pattern="\s*[Ss][Vv][0-9]{3}\s*" title="Gồm chữ SV và 3 chữ số, ví dụ SV001"
+                   value="{{ d_students.get('student_code', editing['student_code'] if editing else '') }}">
           </div>
           <div>
             <label for="full_name">Họ và tên</label>

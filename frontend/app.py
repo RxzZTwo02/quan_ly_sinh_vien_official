@@ -203,7 +203,6 @@ def index():
     try:
         students = api.get("/api/students", {"q": keyword})
         all_students = api.get("/api/students") if keyword else students
-        next_code = api.get("/api/students/next-code")["student_code"]  # hiện ở ô Mã SV (bị khóa)
         editing, edit_error = load_editing()
         if edit_error:
             errors.append({"text": edit_error, "field": None})
@@ -213,7 +212,7 @@ def index():
         stats = api.get("/api/stats")
     except ApiError as exc:
         students, all_students, editing, subjects, grades, tuition = [], [], {}, [], [], []
-        all_subjects, all_grades, next_code = [], [], ""
+        all_subjects, all_grades = [], []
         stats = {"total": 0, "subject_count": 0, "grade_count": 0, "tuition_balance": 0,
                  "chart_data": EMPTY_CHART}
         # Lưu / xóa vừa thất bại vì cùng lỗi (vd back-end tắt) thì thông báo đó đã có: không hiện 2 lần.
@@ -222,7 +221,7 @@ def index():
         status = 503 if exc.status == 503 else 502
     return render_template("index.html", students=students, all_students=all_students, keyword=keyword,
         subject_keyword=subject_keyword, grade_keyword=grade_keyword, tuition_keyword=tuition_keyword,
-        searches=active_searches(request.args), next_code=next_code,
+        searches=active_searches(request.args),
         editing=editing.get("edit"), editing_subject=editing.get("edit_subject"),
         editing_grade=editing.get("edit_grade"), editing_tuition=editing.get("edit_tuition"),
         all_subjects=all_subjects, all_grades=all_grades,
@@ -234,7 +233,7 @@ def index():
 
 @app.post("/save")
 def save_student():
-    return save_record("students", ("full_name", "class_name", "email"))
+    return save_record("students", ("student_code", "full_name", "class_name", "email"))
 
 
 @app.post("/delete/<int:student_id>")

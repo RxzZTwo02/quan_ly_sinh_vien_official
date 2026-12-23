@@ -30,8 +30,10 @@ app.json.mimetype = "application/json; charset=utf-8"
 
 TOTAL_EXPR = "ROUND(attendance*0.1 + midterm*0.3 + final*0.6, 2)" # công thức tính điểm tổng kết theo 10% chuyên cần, 30% giữa kỳ, 60% cuối kỳ
 GRADE_LABELS = ["Giỏi", "Khá", "Trung bình", "Cần cố gắng"]  # theo điểm tổng kết
-# Mã môn (đã chuyển in hoa): chỉ chữ cái không dấu và chữ số, như INT1001. Mã SV do back-end tự cấp.
+# Mã môn (đã chuyển in hoa): chỉ chữ cái không dấu và chữ số, như INT1001.
 CODE_RE = re.compile(r"[A-Z0-9]+")
+# Mã SV (đã chuyển in hoa): chữ SV và đúng 3 chữ số, như SV001.
+STUDENT_CODE_RE = re.compile(r"SV[0-9]{3}")
 # Họ tên: bắt đầu bằng chữ cái (kể cả chữ có dấu), sau đó chỉ có chữ cái, khoảng trắng và ' . -
 # ([^\W\d_] = chữ cái Unicode). Không nhận chữ số, ký hiệu, xuống dòng / tab.
 NAME_RE = re.compile(r"[^\W\d_](?:[^\W\d_]|[ '.\-])*")
@@ -189,17 +191,11 @@ def health():
 
 # ---------------------------------------------------------------- sinh viên
 
-def next_student_code(cur):
-    """Mã SV kế tiếp: SV + (số lớn nhất trong các mã dạng SV<số>) + 1, ít nhất 3 chữ số (SV011).
-    FOR UPDATE khóa bảng tới khi transaction kết thúc: hai lần thêm cùng lúc không nhận trùng mã."""
-    # ponytail: xóa sinh viên mang số lớn nhất thì mã đó được cấp lại; cần mã không bao giờ dùng lại thì lưu bộ đếm riêng.
-    cur.execute("SELECT MAX(CAST(SUBSTRING(student_code, 3) AS UNSIGNED)) AS n FROM students "
-                "WHERE student_code REGEXP '^SV[0-9]+$' FOR UPDATE")
-    return f"SV{int(cur.fetchone()['n'] or 0) + 1:03d}"
-
-
 def validate_student(data):
-    """Mã SV không nhận từ client: back-end tự cấp khi thêm (next_student_code) và không cho sửa."""
+    student_code = text(data, "student_code").upper()
+    check_text("student_code", "Mã sinh viên", student_code, 20)
+    if not STUDENT_CODE_RE.fullmatch(student_code):
+        raise ApiError("Mã sinh viên phải gồm chữ SV và 3 chữ số (ví dụ SV001).", field="student_code")
     # NFC: chữ có dấu gõ theo kiểu tổ hợp (chữ + dấu rời) được gộp lại trước khi kiểm tra và lưu.
     full_name = unicodedata.normalize("NFC", text(data, "full_name"))
     class_name = unicodedata.normalize("NFC", text(data, "class_name"))
@@ -215,7 +211,7 @@ def validate_student(data):
     check_text("email", "Email", email, 120)
     if not EMAIL_RE.fullmatch(email):
         raise ApiError("Email không đúng định dạng (ví dụ an@example.com).", field="email")
-    return full_name, class_name, email
+    return student_code, full_name, class_name, email
 
 
 @app.get("/api/students")
@@ -224,13 +220,6 @@ def list_students():
     with transaction() as cur:
         cur.execute("SELECT * FROM students" + where + " ORDER BY id DESC", params)
         return jsonify(rows(cur))
-
-
-@app.get("/api/students/next-code")
-def get_next_student_code():
-    """Mã sẽ cấp cho sinh viên thêm tiếp theo, để form hiện trước (thêm cùng lúc thì mã thật có thể lớn hơn)."""
-    with transaction() as cur:
-        return jsonify(student_code=next_student_code(cur))
 
 
 @app.get("/api/students/<int:student_id>")
@@ -246,20 +235,28 @@ def get_student(student_id):
 @app.post("/api/students")
 def create_student():
     values = validate_student(payload())
-    with transaction() as cur:
-        code = next_student_code(cur)
-        cur.execute("INSERT INTO students(student_code,full_name,class_name,email) VALUES(%s,%s,%s,%s)",
-                    (code, *values))
-        new_id = cur.lastrowid
-    return ok(f"Đã thêm sinh viên {code}.", 201, id=new_id, student_code=code)
+    try:
+        with transaction() as cur:
+            cur.execute("INSERT INTO students(student_code,full_name,class_name,email) VALUES(%s,%s,%s,%s)",
+                        values)
+            new_id = cur.lastrowid
+    except pymysql.err.IntegrityError as exc:
+        raise duplicate_error(exc, f"Mã sinh viên {values[0]} đã tồn tại.", "Dữ liệu sinh viên không hợp lệ.",
+                              field="student_code")
+    return ok(f"Đã thêm sinh viên {values[0]}.", 201, id=new_id)
 
 
 @app.put("/api/students/<int:student_id>")
 def update_student(student_id):
     values = validate_student(payload())
-    with transaction() as cur:
-        affected = cur.execute("UPDATE students SET full_name=%s,class_name=%s,email=%s WHERE id=%s",
-                               (*values, student_id))
+    try:
+        with transaction() as cur:
+            affected = cur.execute(
+                "UPDATE students SET student_code=%s,full_name=%s,class_name=%s,email=%s WHERE id=%s",
+                (*values, student_id))
+    except pymysql.err.IntegrityError as exc:
+        raise duplicate_error(exc, f"Mã sinh viên {values[0]} đã tồn tại.", "Dữ liệu sinh viên không hợp lệ.",
+                              field="student_code")
     if not affected:
         raise ApiError("Không tìm thấy sinh viên.", 404)
     return ok("Đã cập nhật sinh viên.")
